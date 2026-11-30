@@ -1190,7 +1190,6 @@ function packageInfo(p){
 function productInfoText(p){
  const pack=packageInfo(p);
  const bits=[`${fmtProtein(p.protein)} g eiwit · ${knownNutrient(p.kcal)?fmt(p.kcal,0)+" kcal":"kcal onbekend"} /100 g`];
- if(p.diaryUsed)bits[0]+=[["carbs","koolhydraten"],["sugar","suikers"],["fat","vet"],["satFat","verzadigd vet"],["unsatFat","onverzadigd vet"],["fiber","vezels"],["salt","zout"],["sodium","natrium"]].filter(([k])=>knownNutrient(p[k])).map(([k,l])=>" · "+fmt(p[k],2)+" g "+l).join("");
  if(pack)bits.push(`Verpakking ${fmt(pack.grams)} g: ${fmtProtein(pack.protein)} g eiwit · ${fmt(pack.kcal,0)} kcal`);
  else if(p.quantity)bits.push(`Inhoud: ${p.quantity}`);
  const verified=verifiedPortionFromProduct(p);const shownPortion=verified||p.portion;if(shownPortion?.grams>0)bits.push(`Per ${verified?'gemiddelde portie':shownPortion.source==='portie'?'portie':'stuk'} (${fmt(shownPortion.grams,1)} g): ${fmtProtein(p.protein*shownPortion.grams/100)} g eiwit · ${fmt(p.kcal*shownPortion.grams/100,0)} kcal`);
