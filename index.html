@@ -3629,13 +3629,44 @@ let workerPromise;
 function loadOCR(){if(window.Tesseract)return Promise.resolve(window.Tesseract);return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(Error('Tekstherkenning niet beschikbaar'));s.onerror=()=>reject(Error('Tekstherkenning kon niet laden'));document.head.append(s)})}
 function setup(){const bar=document.getElementById('productScanQuick2026');if(!bar||document.getElementById('frontProductBtn'))return;
 const btn=document.createElement('button');btn.type='button';btn.id='frontProductBtn';btn.textContent='📸 Product herkennen';btn.style.gridColumn='1 / -1';
-const input=document.createElement('input');input.type='file';input.accept='image/*';input.setAttribute('capture','environment');input.hidden=true;
+btn.setAttribute('aria-expanded','false');
+btn.setAttribute('aria-controls','frontProductSources');
+const sources=document.createElement('div');
+sources.id='frontProductSources';
+sources.style.cssText='grid-column:1 / -1;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px';
+sources.hidden=true;
+function addSource(label, capture){
+ const sourceButton=document.createElement('button');
+ sourceButton.type='button';
+ sourceButton.textContent=label;
+ const input=document.createElement('input');
+ input.type='file';
+ input.accept='image/*';
+ if(capture)input.setAttribute('capture','environment');
+ input.hidden=true;
+ sourceButton.onclick=()=>{input.value='';input.click()};
+ input.onchange=()=>recognize(input);
+ sources.append(sourceButton,input);
+ return sourceButton;
+}
+const camera=addSource('Camera openen',true);
+const library=addSource('Foto of screenshot kiezen',false);
 const status=document.createElement('div');status.style.cssText='grid-column:1 / -1;font-size:12px';status.setAttribute('role','status');status.hidden=true;
-bar.append(btn,input,status);btn.onclick=()=>{input.value='';input.click()};
-input.onchange=async()=>{const file=input.files?.[0];if(!file)return;btn.disabled=true;status.hidden=false;status.textContent='Productnaam herkennen…';
+bar.append(btn,sources,status);
+btn.onclick=()=>{
+ sources.hidden=!sources.hidden;
+ sources.style.display=sources.hidden?'none':'grid';
+ btn.setAttribute('aria-expanded',String(!sources.hidden));
+};
+async function recognize(input){
+ const file=input.files?.[0];
+ if(!file||btn.disabled)return;
+ btn.disabled=camera.disabled=library.disabled=true;
+ status.hidden=false;
+ status.textContent='Productnaam herkennen…';
 try{const T=await loadOCR();if(!workerPromise)workerPromise=T.createWorker('nld+eng',1,{logger:m=>{if(m.status==='recognizing text')status.textContent='Productnaam herkennen… '+Math.round(m.progress*100)+'%'}}).catch(e=>{workerPromise=null;throw e});const worker=await workerPromise;const result=await worker.recognize(file);const lines=result.data.text.split(/\n/).map(x=>x.replace(/[^\p{L}\p{N} &’'\-]/gu,' ').replace(/\s+/g,' ').trim()).filter(x=>x.length>=3&&/\p{L}/u.test(x)&&!/^(?:\d+\s*(?:g|kg|ml|l)|www|https|voedingswaarde|nutrition|ten minste|best before)/i.test(x));
-const words=[...new Set(lines.join(' ').split(/\s+/).filter(x=>x.length>=2&&!/^\d+$/.test(x)))];const guess=words.slice(0,7).join(' ');if(!guess)throw Error('Geen leesbare productnaam gevonden. Maak een scherpere foto.');const q=document.getElementById('query');q.value=guess;status.textContent='Herkend: '+guess+' · controleer de productnaam en kies het juiste zoekresultaat.';document.getElementById('searchBtn').click();
-}catch(e){status.textContent='Productherkenning: '+(e.message||'Niet gelukt')+' Je kunt de productnaam ook handmatig zoeken.'}finally{btn.disabled=false;input.value=''}};
+const words=[...new Set(lines.join(' ').split(/\s+/).filter(x=>x.length>=2&&!/^\d+$/.test(x)))];const guess=words.slice(0,7).join(' ');if(!guess)throw Error('Geen leesbare productnaam gevonden. Kies een afbeelding waarop de productnaam duidelijk leesbaar is.');const q=document.getElementById('query');q.value=guess;status.textContent='Herkend: '+guess+' · controleer de productnaam en kies het juiste zoekresultaat.';document.getElementById('searchBtn').click();
+}catch(e){status.textContent='Productherkenning: '+(e.message||'Niet gelukt')+' Je kunt de productnaam ook handmatig zoeken.'}finally{btn.disabled=camera.disabled=library.disabled=false;input.value=''}}
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();})();
 </script>
 <style>.diarySearchWrap{margin:0 0 12px}.diarySearchWrap button{cursor:pointer}.diarySearchWrap [id^="diarySearchToggle"]{width:100%;background:#fff;color:#08734d;border:1px solid #86c7ac;border-radius:9px;padding:10px;font-weight:700}.diarySearchWrap [id^="diarySearchPanel"]{background:#fff;color:#183d32;border:1px solid #cce5d8;border-radius:10px;padding:10px;margin-top:6px}.diarySearchWrap input{width:100%;box-sizing:border-box}.diarySearchWrap [id^="diarySearchCount"]{font-size:12px;margin:8px 0}.diarySearchRow{padding:10px 0;border-top:1px solid #dce8e1;overflow-wrap:anywhere}.diarySearchRow small{display:block;color:#52675e;margin:4px 0}.diarySearchButtons{display:flex;gap:6px;flex-wrap:wrap}.diarySearchButtons button{flex:1;font-size:12px;padding:7px;background:#e4f3eb;color:#075b3d;border:1px solid #b6d9c6;border-radius:7px}.diarySearchWrap [hidden]{display:none!important}</style><script>(function(){
