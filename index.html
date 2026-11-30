@@ -3627,6 +3627,53 @@ amount.addEventListener('input',reset);quick.addEventListener('input',reset);mod
 (function(){
 let workerPromise;
 function loadOCR(){if(window.Tesseract)return Promise.resolve(window.Tesseract);return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(Error('Tekstherkenning niet beschikbaar'));s.onerror=()=>reject(Error('Tekstherkenning kon niet laden'));document.head.append(s)})}
+function productNameFromText(text){
+ const clutter=/\b(?:albert\s+heijn|jumbo|picnic|lidl|share\s+size|op\s+voorraad|opslaan|bezoeken|delen|safari|nutri.?score|voedingswaarde|prijs\s+per|merk|op\s+zoek\s+naar|dit\s+product|kies\s+je|meer)\b/i;
+ const size=/^\d+(?:[.,]\d+)?\s*(?:kg|gr?|ml|cl|l|stuks?)\b/i;
+ const lines=text.split(/\n/).map(line=>line.trim()).filter(Boolean);
+ const clean=line=>line.replace(/\s+(?:bestellen|kopen|online bestellen)\b.*$/i,'')
+  .replace(/\s+[|–—].*$/,'').replace(/\s+\d+(?:[.,]\d+)?\s*(?:kg|gr?|ml|cl|l|stuks?)\b.*$/i,'')
+  .replace(/^[^\p{L}\p{N}]+/u,'').replace(/[^\p{L}\p{N}&’' -]+/gu,' ').replace(/\s+/g,' ').trim();
+ const candidates=new Map();
+ for(const [index,line] of lines.entries()){
+  const name=clean(line);
+  const words=name.split(' ');
+  if(words.length<2||words.length>8||!/^\p{L}/u.test(name)||clutter.test(name)||
+     words.filter(word=>/\p{L}{3}/u.test(word)).length<2)continue;
+  const key=name.toLocaleLowerCase('nl');
+  const previous=candidates.get(key);
+  const title=/\b(?:bestellen|kopen)\b/i.test(line)||/\|\s*(?:Albert|Jumbo|PLUS|Picnic|Lidl)\b/i.test(line);
+  const nearSize=size.test(lines[index+1]||'');
+  const score=(title?8:0)+(nearSize?5:0)+(previous?.score||0)+(previous?3:0);
+  candidates.set(key,{name:previous?.name||name,score});
+ }
+ return [...candidates.values()].sort((a,b)=>b.score-a.score);
+}
+async function recognizeWithAI(file){
+ if(typeof syncToken==='undefined'||!syncToken)throw Error('Koppel deze telefoon voor AI-herkenning.');
+ const url=URL.createObjectURL(file);
+ let jpeg;
+ try{
+  const photo=new Image();
+  photo.src=url;
+  await photo.decode();
+  const scale=Math.min(1,1600/Math.max(photo.naturalWidth,photo.naturalHeight));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(photo.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(photo.naturalHeight*scale));
+  const context=canvas.getContext('2d',{alpha:false});
+  context.drawImage(photo,0,0,canvas.width,canvas.height);
+  jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.88));
+  if(!jpeg)throw Error('Deze afbeelding kon niet worden verwerkt.');
+ }finally{URL.revokeObjectURL(url);}
+ const response=await fetch('/api/recognize-product',{
+  method:'POST',headers:{'Content-Type':'image/jpeg',Authorization:'Bearer '+syncToken},
+  body:jpeg
+ });
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||!data)throw Error(data?.error||'AI-herkenning is nog niet ingesteld.');
+ return typeof data.name==='string' ? data.name : '';
+}
 function setup(){const bar=document.getElementById('productScanQuick2026');if(!bar||document.getElementById('frontProductBtn'))return;
 const btn=document.createElement('button');btn.type='button';btn.id='frontProductBtn';btn.textContent='📸 Product herkennen';btn.style.gridColumn='1 / -1';
 btn.setAttribute('aria-expanded','false');
@@ -3663,9 +3710,45 @@ async function recognize(input){
  if(!file||btn.disabled)return;
  btn.disabled=camera.disabled=library.disabled=true;
  status.hidden=false;
- status.textContent='Productnaam herkennen…';
-try{const T=await loadOCR();if(!workerPromise)workerPromise=T.createWorker('nld+eng',1,{logger:m=>{if(m.status==='recognizing text')status.textContent='Productnaam herkennen… '+Math.round(m.progress*100)+'%'}}).catch(e=>{workerPromise=null;throw e});const worker=await workerPromise;const result=await worker.recognize(file);const lines=result.data.text.split(/\n/).map(x=>x.replace(/[^\p{L}\p{N} &’'\-]/gu,' ').replace(/\s+/g,' ').trim()).filter(x=>x.length>=3&&/\p{L}/u.test(x)&&!/^(?:\d+\s*(?:g|kg|ml|l)|www|https|voedingswaarde|nutrition|ten minste|best before)/i.test(x));
-const words=[...new Set(lines.join(' ').split(/\s+/).filter(x=>x.length>=2&&!/^\d+$/.test(x)))];const guess=words.slice(0,7).join(' ');if(!guess)throw Error('Geen leesbare productnaam gevonden. Kies een afbeelding waarop de productnaam duidelijk leesbaar is.');const q=document.getElementById('query');q.value=guess;status.textContent='Herkend: '+guess+' · controleer de productnaam en kies het juiste zoekresultaat.';document.getElementById('searchBtn').click();
+ status.textContent='AI bekijkt de afbeelding…';
+ let aiStatus='';
+ try{
+  const name=await recognizeWithAI(file);
+  if(name){
+   document.getElementById('query').value=name;
+   status.textContent='AI herkent: '+name;
+   document.getElementById('searchBtn').click();
+   btn.disabled=camera.disabled=library.disabled=false;
+   input.value='';
+   return;
+  }
+  aiStatus='AI kon het product niet herkennen. ';
+ }catch(error){aiStatus=error.message+' ';}
+ status.textContent=aiStatus+'Tekst op de afbeelding lezen…';
+try{const T=await loadOCR();if(!workerPromise)workerPromise=T.createWorker('nld+eng',1,{logger:m=>{if(m.status==='recognizing text')status.textContent='Productnaam herkennen… '+Math.round(m.progress*100)+'%'}}).catch(e=>{workerPromise=null;throw e});const worker=await workerPromise;await worker.setParameters({tessedit_pageseg_mode:T.PSM.SPARSE_TEXT});
+const {data}=await worker.recognize(file);
+const candidates=productNameFromText(data.text);
+const best=candidates[0];
+if(!best)throw Error('Geen duidelijke productnaam gevonden. Kies een uitsnede waarop de productnaam goed leesbaar is.');
+const query=document.getElementById('query');
+if(best.score>=5 && best.score>(candidates[1]?.score??0)){
+ query.value=best.name;
+ status.textContent=aiStatus+'Uit tekst gelezen: '+best.name;
+ document.getElementById('searchBtn').click();
+}else{
+ status.textContent=aiStatus+'Welke productnaam wil je zoeken? ';
+ for(const {name} of candidates.slice(0,3)){
+  const choice=document.createElement('button');
+  choice.type='button';
+  choice.textContent=name;
+  choice.onclick=()=>{
+   query.value=name;
+   status.textContent='Productnaam: '+name;
+   document.getElementById('searchBtn').click();
+  };
+  status.append(choice);
+ }
+}
 }catch(e){status.textContent='Productherkenning: '+(e.message||'Niet gelukt')+' Je kunt de productnaam ook handmatig zoeken.'}finally{btn.disabled=camera.disabled=library.disabled=false;input.value=''}}
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();})();
 </script>
