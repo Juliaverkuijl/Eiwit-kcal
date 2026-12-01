@@ -1618,7 +1618,7 @@ async function openFoodFactsFallback(q){
 }
 function searchStore(p){
  const raw=String(p.store||'').trim(), n=smartNormalize(raw);
- const aliases={'ah':'Albert Heijn','albert heijn':'Albert Heijn','jumbo':'Jumbo','picnic':'Picnic','plus':'PLUS','lidl':'Lidl'};
+ const aliases={'ah':'Albert Heijn','albert heijn':'Albert Heijn','jumbo':'Jumbo','picnic':'Picnic','plus':'PLUS','lidl':'Lidl','aldi':'Aldi','dirk':'Dirk','spar':'SPAR','hoogvliet':'Hoogvliet','vomar':'Vomar','dekamarkt':'DekaMarkt','coop':'Coop','poiesz':'Poiesz'};
  if(aliases[n])return aliases[n];
  if(/\bpicnic\b/.test(smartNormalize([p.name,p.brand,p.store].join(' '))))return 'Picnic';
  const brand=smartNormalize(p.brand), name=smartNormalize(p.name);
@@ -1659,8 +1659,16 @@ function diarySearchProducts(){
  }
  return [...out.values()];
 }
+function searchGroup(p){
+ if(p.diaryUsed)return 0;
+ const shop=smartNormalize(searchStore(p));
+ if(['albert heijn','jumbo','picnic','plus','lidl','aldi','dirk','spar','hoogvliet','vomar','dekamarkt','coop','poiesz'].includes(shop))return 1;
+ if(/\bnevo\b/i.test([p.store,p.brand,p.nutritionSource].join(' ')))return 3;
+ return 2;
+}
+function searchOrder(a,b){return searchGroup(a)-searchGroup(b)||searchProtein(b)-searchProtein(a)}
 function orderedSearchProducts(items,q){
- const sorted=items.filter(p=>Number.isFinite(searchProtein(p))).map(p=>({...p,store:searchStore(p)})).sort((a,b)=>Number(!!b.diaryUsed)-Number(!!a.diaryUsed)||(a.diaryUsed&&b.diaryUsed?searchProtein(a)-searchProtein(b):searchProtein(b)-searchProtein(a))||productSearchScore(b,q)-productSearchScore(a,q));
+ const sorted=items.filter(p=>Number.isFinite(searchProtein(p))).map(p=>({...p,store:searchStore(p)})).sort((a,b)=>searchOrder(a,b)||productSearchScore(b,q)-productSearchScore(a,q));
  const out=[];for(const p of sorted){if(!out.some(x=>sameSearchProduct(x,p)))out.push(p)}return out;
 }
 
@@ -1780,13 +1788,13 @@ async function changeOwnProductPhoto(product, file) {
  }
 }
 function searchPhoto(p){
- const img=document.createElement('img');img.alt='Geen productfoto beschikbaar';img.loading='lazy';img.style.cssText='width:48px;height:48px;object-fit:contain;flex-shrink:0;border-radius:6px;background:#eef5f1;font-size:9px';
+ const img=document.createElement('img');img.alt='Geen productfoto beschikbaar';img.loading='lazy';img.style.cssText='width:64px;height:64px;object-fit:contain;flex-shrink:0;border-radius:6px;background:#eef5f1;font-size:9px';
  const placeholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#eef5f1"/><path d="M16 20h32v30H16z M23 14h18v6" fill="none" stroke="#77958a" stroke-width="2"/><text x="32" y="38" text-anchor="middle" font-size="8" fill="#45685d">Geen foto</text></svg>');
  img.src=placeholder;const show=url=>{if(typeof url!=='string'||! /^(https?:\/\/|data:image\/jpeg;base64,)/i.test(url))return;img.onerror=()=>{img.onerror=null;img.src=placeholder;img.onclick=null;img.removeAttribute('tabindex');img.removeAttribute('role');img.alt='Geen productfoto beschikbaar'};img.src=url;img.alt='Productfoto van '+p.name;img.className='productZoom';img.tabIndex=0;img.setAttribute('role','button');img.onclick=e=>{e.stopPropagation();openProductPhoto(url,p.name)};img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click()}}};
  const showOnlinePhoto = () => {
- const direct=p.image||p.image_url||p.imageUrl||p.image_front_small_url||p.image_front_url||p.thumbnail;
+ const direct=[p.image,p.image_url,p.imageUrl,p.image_front_small_url,p.image_front_url,p.thumbnail,p.photo,p.photoUrl,p.imageFrontUrl,p.images?.[0]?.url,p.images?.[0]].map(v=>typeof v==='object'?v?.url:v).find(v=>typeof v==='string'&&v.trim());
  if(direct){show(direct);return}
- const code=String(p.code||p.barcode||'');if(/^\d{8,14}$/.test(code)&&navigator.onLine){if(!searchPhotoCache.has(code)){const job=photoQueue.then(async()=>{try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=image_front_small_url,image_front_url,image_url',{signal:AbortSignal.timeout(6000)});if(!r.ok)return '';const d=await r.json();return d.product?.image_front_small_url||d.product?.image_front_url||d.product?.image_url||''}catch{return ''}});searchPhotoCache.set(code,job);photoQueue=job.then(()=>new Promise(r=>setTimeout(r,650)))}searchPhotoCache.get(code).then(show)}
+ const code=String(p.code||p.barcode||p.ean||p.gtin||'');if(/^\d{8,14}$/.test(code)&&navigator.onLine){if(!searchPhotoCache.has(code)){const job=photoQueue.then(async()=>{try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=image_front_small_url,image_front_url,image_url',{signal:AbortSignal.timeout(6000)});if(!r.ok)return '';const d=await r.json();return d.product?.image_front_small_url||d.product?.image_front_url||d.product?.image_url||''}catch{return ''}});searchPhotoCache.set(code,job);photoQueue=job.then(()=>new Promise(r=>setTimeout(r,650)))}searchPhotoCache.get(code).then(show)}
  };
  productPhotoRecord(p).then(image => image ? show(image) : showOnlinePhoto(), showOnlinePhoto);
  return img;
@@ -1808,7 +1816,7 @@ async function search(){
   // Eerst de eigen zoekdienst; bij een fout of te weinig treffers ook Open Food Facts proberen.
   for(let i=0;i<variants.length;i++){
    if(backendUnavailable||i>0&&products.filter(p=>productSearchScore(p,q)>=20).length>=60)break;
-   try{const found=await smartFetch(variants[i],store);
+   try{const found= i===0&&['all','both'].includes(store)?(await Promise.allSettled(['ah','jumbo','plus','picnic','lidl',store].map(shop=>smartFetch(variants[i],shop)))).flatMap(r=>r.status==='fulfilled'?r.value:[]):await smartFetch(variants[i],store);
     if(sequence!==smartSearchSequence)return;
     for(const p of found){const id=String(p.store||'onbekend').toLowerCase()+'|'+productId(p);if(!seen.has(id)){seen.add(id);products.push(p)}}
    }catch(e){errors.push(e.message||String(e));if(/zoekservice geeft geen geldig antwoord|404|failed to fetch|networkerror|unexpected token/i.test(String(e.message||e)))backendUnavailable=true;}
@@ -1829,7 +1837,7 @@ async function search(){
   const data={products:products};
   const searchStatus=$('status');
   if(products.length){
-    searchStatus.textContent=`${products.length} producten gevonden${favMatches.length?' · ⭐ bekende producten bovenaan':''}${products.length<2?' · minder dan 2 gecontroleerde resultaten; plak eventueel een productlink':''} · overige op eiwit /100 g (hoog → laag)${variants.length>1?' · ook op vergelijkbare namen gezocht':''}`;
+    searchStatus.textContent=`${products.length} producten gevonden${favMatches.length?' · ⭐ bekende producten bovenaan':''}${products.length<2?' · minder dan 2 gecontroleerde resultaten; plak eventueel een productlink':''} · supermarkten eerst, NEVO laatst${variants.length>1?' · ook op vergelijkbare namen gezocht':''}`;
     searchStatus.style.cssText='';
   }else{
     // Geen resultaat is niet hetzelfde als een niet-bereikbare zoekservice.
@@ -1859,7 +1867,7 @@ async function search(){
    }
    $('results').append(help);
   }
-  data.products.forEach(p=>{let el=document.createElement('div');el.className='result';let img=searchPhoto(p);let detail=document.createElement('div');detail.className='details';let title=document.createElement('div');title.textContent=`${p.diaryUsed?"✓ ":""}${p.name} · ${p.diaryUsed?(p.store||"Dagboek"):(p.brand||p.store)}${p.code?' · '+p.code:''}`;let info=document.createElement('div');info.className='small';info.textContent=productInfoText(p)[0];detail.append(title);const storeName=String(p.store||'').trim();const storeKey=storeName.toLocaleLowerCase('nl-NL');const storeLabel=document.createElement('div');storeLabel.className='resultStoreBadge '+(storeKey==='albert heijn'?'storeAH':storeKey==='jumbo'?'storeJumbo':storeKey==='picnic'?'storePicnic':storeKey==='plus'?'storePlus':storeKey==='lidl'?'storeLidl':'storeUnknown');storeLabel.textContent=storeKey==='dagboek'?'✓ Eigen dagboek':storeKey==='albert heijn'?'🛒 Albert Heijn':storeKey==='jumbo'?'🛒 Jumbo':storeKey==='picnic'?'🛒 Picnic':storeKey==='plus'?'🛒 PLUS':storeKey==='lidl'?'🛒 Lidl':'🏷️ Winkel onbekend';storeLabel.title=p.nutritionSource||'Winkelinformatie volgens beschikbare productgegevens; controleer de verpakking.';detail.append(storeLabel,info);if(p.nutritionSource){const src=document.createElement('div');src.className='small';src.textContent='Bron: '+p.nutritionSource;detail.append(src)}if(p.productUrl){const a=document.createElement('a');a.href=p.productUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Bekijk bij '+p.store;a.className='small';detail.append(a)}if(p.quantity){let pack=document.createElement('div');pack.className='small';pack.textContent=productInfoText(p)[1]||('Verpakkingsinhoud: '+p.quantity);detail.append(pack)}{const vp=verifiedPortionFromProduct(p);const sp=vp||p.portion;if(sp?.grams>0){let line=document.createElement('div');line.className='portion';line.textContent=`Per ${vp?'gemiddelde portie':sp.source==='portie'?'portie':'stuk'} (${fmt(sp.grams,1)} g): ${fmtProtein(p.protein*sp.grams/100)} g eiwit · ${fmt(p.kcal*sp.grams/100,0)} kcal`; detail.append(line)}}let favBtn=document.createElement('button');favBtn.textContent=explicitFavs.some(x=>productId(x)===productId(p))?'★':'☆';favBtn.className='mutedbtn';favBtn.style.width='auto';favBtn.title='Favoriet aan- of uitzetten';favBtn.dataset.favId=productId(p);favBtn.onclick=()=>toggleFavorite(p);let btn=document.createElement('button');btn.textContent='Kies';btn.onclick=()=>{trackRecent(p);choose(p)};el.append(img,detail,favBtn,btn);$('results').append(el)})
+  data.products.forEach(p=>{let el=document.createElement('div');el.className='result';let img=searchPhoto(p);let detail=document.createElement('div');detail.className='details';let title=document.createElement('div');title.textContent=`${p.diaryUsed?"✓ ":""}${p.name} · ${p.diaryUsed?(p.store||"Dagboek"):(p.brand||p.store)}${p.code?' · '+p.code:''}`;let info=document.createElement('div');info.className='small';info.textContent=productInfoText(p)[0];detail.append(title);const storeName=String(p.store||'').trim();const storeKey=storeName.toLocaleLowerCase('nl-NL');const storeLabel=document.createElement('div');storeLabel.className='resultStoreBadge '+(storeKey==='albert heijn'?'storeAH':storeKey==='jumbo'?'storeJumbo':storeKey==='picnic'?'storePicnic':storeKey==='plus'?'storePlus':storeKey==='lidl'?'storeLidl':'storeUnknown');storeLabel.textContent=storeKey==='dagboek'?'✓ Eigen dagboek':storeKey==='albert heijn'?'🛒 Albert Heijn':storeKey==='jumbo'?'🛒 Jumbo':storeKey==='picnic'?'🛒 Picnic':storeKey==='plus'?'🛒 PLUS':storeKey==='lidl'?'🛒 Lidl':storeKey==='nevo'?'NEVO':searchGroup(p)===1?'🛒 '+storeName:'🏷️ '+(storeName||'Winkel onbekend');storeLabel.title=p.nutritionSource||'Winkelinformatie volgens beschikbare productgegevens; controleer de verpakking.';detail.append(storeLabel,info);if(p.nutritionSource){const src=document.createElement('div');src.className='small';src.textContent='Bron: '+p.nutritionSource;detail.append(src)}if(p.productUrl){const a=document.createElement('a');a.href=p.productUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Bekijk bij '+p.store;a.className='small';detail.append(a)}if(p.quantity){let pack=document.createElement('div');pack.className='small';pack.textContent=productInfoText(p)[1]||('Verpakkingsinhoud: '+p.quantity);detail.append(pack)}{const vp=verifiedPortionFromProduct(p);const sp=vp||p.portion;if(sp?.grams>0){let line=document.createElement('div');line.className='portion';line.textContent=`Per ${vp?'gemiddelde portie':sp.source==='portie'?'portie':'stuk'} (${fmt(sp.grams,1)} g): ${fmtProtein(p.protein*sp.grams/100)} g eiwit · ${fmt(p.kcal*sp.grams/100,0)} kcal`; detail.append(line)}}let favBtn=document.createElement('button');favBtn.textContent=explicitFavs.some(x=>productId(x)===productId(p))?'★':'☆';favBtn.className='mutedbtn';favBtn.style.width='auto';favBtn.title='Favoriet aan- of uitzetten';favBtn.dataset.favId=productId(p);favBtn.onclick=()=>toggleFavorite(p);let btn=document.createElement('button');btn.textContent='Kies';btn.onclick=()=>{trackRecent(p);choose(p)};el.append(img,detail,favBtn,btn);$('results').append(el)})
  }catch(e){if(sequence===smartSearchSequence)$('status').textContent='Zoeken mislukt: '+e.message}
  finally{if(sequence===smartSearchSequence)$('searchBtn').disabled=false}
 }
@@ -1898,8 +1906,8 @@ function scheduleLiveSuggestions(){
  if(q.length<3){liveSuggestionProducts=[];showSuggestions();return}
  const key=store+'|'+smartNormalize(q);if(liveSuggestionCache.has(key)){liveSuggestionProducts=liveSuggestionCache.get(key);showSuggestions();return}
  liveSuggestionTimer=setTimeout(async()=>{
-  try{const r=await fetch('/api/search?q='+encodeURIComponent(q)+'&store='+encodeURIComponent(store));if(!r.ok)throw Error('unavailable');const data=await r.json();if(request!==liveSuggestionRequest)return;
-   const products=(data.products||[]).filter(p=>smartScore(p,q)>=12&&liveStoreMatches(p,store)).sort((a,b)=>smartScore(b,q)-smartScore(a,q)).slice(0,30);
+  try{const shops=['all','both'].includes(store)?['ah','jumbo','plus','picnic','lidl',store]:[store];const responses=await Promise.allSettled(shops.map(shop=>smartFetch(q,shop)));const data={products:responses.flatMap(r=>r.status==='fulfilled'?r.value:[])};if(request!==liveSuggestionRequest)return;
+   const products=(data.products||[]).filter(p=>smartScore(p,q)>=12&&liveStoreMatches(p,store)).sort((a,b)=>searchOrder(a,b)||smartScore(b,q)-smartScore(a,q)).slice(0,60);
    liveSuggestionCache.set(key,products);if(liveSuggestionCache.size>60)liveSuggestionCache.delete(liveSuggestionCache.keys().next().value);
    liveSuggestionProducts=products;showSuggestions();
   }catch{if(request===liveSuggestionRequest){liveSuggestionProducts=[];showSuggestions()}}
@@ -1953,7 +1961,7 @@ function localSearchCandidates(q,store){
  favorites.forEach(f=>add(f.product,6));
  liveSuggestionProducts.forEach(p=>add(p,2));
  diarySearchProducts().forEach(p=>add(p,100));
- return [...found.values()].filter(x=>Number.isFinite(searchProtein(x.product))&&(store!=='picnic'||liveStoreMatches(x.product,store))).sort((a,b)=>Number(!!b.product.diaryUsed)-Number(!!a.product.diaryUsed)||(a.product.diaryUsed&&b.product.diaryUsed?searchProtein(a.product)-searchProtein(b.product):searchProtein(b.product)-searchProtein(a.product))||b.score-a.score);
+ return [...found.values()].filter(x=>Number.isFinite(searchProtein(x.product))&&(store!=='picnic'||liveStoreMatches(x.product,store))).sort((a,b)=>searchOrder(a.product,b.product)||b.score-a.score);
 }
 // Gedeelde suggesties: favorieten blijven bewaard maar verschijnen direct in de zoekbalk.
 function sharedTopProducts(store){
