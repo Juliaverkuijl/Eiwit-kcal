@@ -3880,23 +3880,23 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
       <h2 tabindex="-1">Voedingsdagboek van Julia</h2>
       <p data-dr="period"></p>
       ${app?`<div class="dr-controls dr-screen">
-        <label>Periode<select data-dr="preset"><option value="7">Laatste 7 dagen</option><option value="14">Laatste 14 dagen</option><option value="30" selected>Laatste 30 dagen</option><option value="60">Laatste 60 dagen</option><option value="90">Laatste 90 dagen</option><option value="custom">Zelf kiezen</option></select></label>
+        <label>Periode<select data-dr="preset"><option value="7">Laatste 7 dagen</option><option value="14" selected>Laatste 14 dagen</option><option value="30">Laatste 30 dagen</option><option value="60">Laatste 60 dagen</option><option value="90">Laatste 90 dagen</option><option value="custom">Zelf kiezen</option></select></label>
         <label>Begindatum<input type="date" data-dr="start" min="1900-01-01" required></label>
         <label>Einddatum<input type="date" data-dr="end" min="1900-01-01" required></label>
         <button class="dr-secondary" type="button" data-dr="refresh">Ververs uit dagboek</button>
       </div><p class="dr-screen dr-below" data-dr="periodError" role="status" hidden></p>`:''}
       <div class="dr-controls dr-screen">
-        <button type="button" data-dr="download">Download HTML</button>
+        <button type="button" data-dr="download">Download HTML</button><button type="button" data-dr="excel">Excel (CSV)</button>
         <button type="button" class="dr-secondary" data-dr="print">Afdrukken / PDF</button>
       </div>
       <p class="dr-muted dr-screen" data-dr="message" role="status">${app?'Het HTML-bestand bevat alleen deze periode en kan als bijlage naar de diëtist.':'Dit overzicht werkt lokaal. Download een nieuwe versie om aanvullingen te bewaren.'}</p>
       <div class="dr-cards" data-dr="stats"></div>
       <p class="dr-muted">Alleen afgesloten dagen met registraties tellen mee. Gemiddelden betreffen alle meegenomen dagen.</p>
     </div>
-    <div class="dr-panel">
+    <div class="dr-panel"><h3>Voedingsoverzicht per dag</h3><div data-dr="overview"></div></div><div class="dr-panel"><h3>Voedingswaarden per dag</h3><div data-dr="daily"></div></div><div class="dr-panel">
       <h3>Inname per voedingsstof</h3>
       <p class="dr-muted">Onvolledig betekent dat er waarden ontbreken. Bij ontbrekende waarden staat een minimumschatting per dag (*); onbekend is niet nul. Dit overzicht beschrijft de geregistreerde inname. Een medisch tekort vraagt een beoordeling door het behandelteam.</p>
-      <div data-dr="nutrients"></div><section data-dr="microSection"><h3>Vitaminen en mineralen</h3><div data-dr="micros"></div></section><h3>Suikers en dagdelen</h3><div data-dr="sugars"></div><h3>Dagelijkse variatie</h3><div data-dr="variation"></div>
+      <div data-dr="nutrients"></div><section data-dr="microSection"><h3>Vitaminen en mineralen</h3><div data-dr="micros"></div></section><h3>Suikers en dagdelen</h3><div data-dr="sugars"></div><h3>Dagelijkse variatie</h3><div data-dr="variation"></div><h3>Energie per dagdeel</h3><div data-dr="energyMeals"></div><h3>Voedingsgroepen (indicatief)</h3><div data-dr="groups"></div><h3>Meest gegeten producten</h3><div data-dr="frequent"></div>
       <p class="dr-muted" data-dr="sources"></p>
     </div>
     <div class="dr-panel dr-screen">
@@ -4009,7 +4009,16 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
     const top=new Map();for(const x of items){if(x.sugar!=null)top.set(x.name,(top.get(x.name)||0)+x.sugar);}
     el('sugars').innerHTML='<p>Totale suikers: '+mean('sugar','g')+' per dag. Vrije suikers: onbekend.</p>'+ (sugar.complete&&carbs.complete&&carbs.sum>0?'<p>Aandeel suikers in koolhydraten: '+fmt(100*sugar.sum/carbs.sum)+'%</p>':'')+table(['Dagdeel','Gem. suiker/dag'],meals.map(([k,l])=>row([l,mean('sugar','g',items.filter(x=>x.meal===k))])))+table(['Top 10 bekende suikerbronnen','Gem. g/dag'],[...top].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([n,v])=>row([esc(n),fmt(v/logged.length)])));
     el('variation').innerHTML=table(['Voedingsstof','Laagste','Gemiddelde','Hoogste'],macros.filter(([k])=>['k','p','sugar'].includes(k)).map(([k,l,u])=>{const vals=logged.map(d=>total(d.items,k)).filter(v=>v.complete).map(v=>v.sum);return row([l,vals.length?display(Math.min(...vals),u):'—',mean(k,u),vals.length?display(Math.max(...vals),u):'—']);}));
-    const sample=[...logged].sort((a,b)=>hash(a.date)-hash(b.date)).slice(0,7).sort((a,b)=>a.date.localeCompare(b.date));
+    const sample=[...logged].sort((a,b)=>a.date.localeCompare(b.date));
+    const keys=['k','p','fat','carbs','sugar'];
+    const portion=x=>x.g===null?'hoeveelheid onbekend':new Intl.NumberFormat('nl-NL',{maximumFractionDigits:2}).format(x.g)+' g';
+    el('overview').innerHTML=table(['Datum',...meals.map(x=>x[1])],sample.map(day=>row([date(day.date,shortDate),...meals.map(([k])=>day.items.filter(x=>x.meal===k).map(x=>esc(x.name)+' · '+portion(x)).join('<br>')||'—')])));
+    el('daily').innerHTML=table(['Datum','kcal','Eiwit (g)','Vet (g)','KH (g)','Suikers (g)'],[...sample.map(day=>row([date(day.date,shortDate),...keys.map(k=>shownTotal(day.items,k,k==='k'?'kcal':'g'))])),row(['Gemiddeld',...keys.map(k=>mean(k,k==='k'?'kcal':'g'))])]);
+    el('energyMeals').innerHTML=table(['Dagdeel','Gemiddeld kcal/dag'],meals.map(([k,l])=>row([l,mean('k','kcal',items.filter(x=>x.meal===k))])));
+    const group=n=>{n=n.toLowerCase();for(const [label,re] of [['Groenten',/boerenkool|broccoli|wortel|komkommer|paprika|spinazie|courgette|bloemkool/],['Fruit',/appel(?!moes|sap)|banaan|peer|aardbei|druif|mandarijn/],['Brood en granen',/brood|cracker|beschuit|pancake|havermout/],['Aardappelen, rijst en pasta',/aardappel|rijst|pasta|spaghetti|patat/],['Zuivel en alternatieven',/yoghurt|melk|kaas|kwark/],['Vetten en oliën',/margarine|boter|olie/],['Snoep en koek',/snoep|koek|haribo|chocolade|pepernoot/],['Dranken',/sap|limonade|water|cola/]])if(re.test(n))return label;return 'Overig / niet ingedeeld';};
+    const groups=new Map();for(const x of items){const k=group(x.name),v=groups.get(k)||{g:0,known:0,missing:0};if(x.g===null)v.missing++;else{v.g+=x.g;v.known++;}groups.set(k,v);}
+    el('groups').innerHTML=table(['Voedingsgroep','Gem. bekend gewicht/dag'],[...groups].map(([k,v])=>row([k,v.known?display(v.g/logged.length,'g')+(v.missing?'*':''):'Onbekend'])))+'<p class="dr-muted">Automatisch ingedeeld op productnaam; samengestelde producten kunnen verkeerd zijn ingedeeld. * Gewicht onvolledig.</p>';
+    el('frequent').innerHTML=table(['Product','Dagen gegeten','Totaal gewicht'],list.map(p=>({...p,days:sample.filter(d=>d.items.some(x=>x.name===p.name)).length})).sort((a,b)=>b.days-a.days||b.count-a.count).map(p=>row([esc(p.name),p.days+' / '+logged.length,display(p.weighed?p.grams:null,'g')+(p.weighed<p.count?'*':'')])));
     el('printDetail').innerHTML='<h3>Producten per dag en dagdeel · '+sample.length+' geselecteerde dagen</h3>'+sample.map(day=>'<section class="dr-print-day"><h4>'+date(day.date)+'</h4>'+mealDetail(day,'')+'</section>').join('');
     const usedSources=list.flatMap(p=>{
       const data=productsData.get(p.name);
@@ -4036,7 +4045,7 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
     ])))+'<p class="dr-muted">* Gewicht ontbreekt bij een of meer porties.</p>':'<p>Geen producten geregistreerd.</p>';
     el('notesPanel').hidden=!note.trim();
     el('notesText').textContent=note;
-    el('download').disabled=!validPeriod || !items.length;
+    el('excel').disabled=el('download').disabled=!validPeriod || !items.length;
     el('print').disabled=!validPeriod || !items.length;
     showComposition();
     renderDay();
@@ -4051,7 +4060,7 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
     error.hidden=validPeriod;
     error.textContent=validPeriod?'':'Kies een geldige begindatum en einddatum, uiterlijk vandaag. De begindatum valt op of vóór de einddatum.';
     if(!validPeriod){
-      el('download').disabled=el('print').disabled=true;
+      el('excel').disabled=el('download').disabled=el('print').disabled=true;
       return;
     }
     snapshot=next;
@@ -4060,7 +4069,7 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
     render();
   }
   if(app){
-    el('preset').value='30';
+    el('preset').value='14';
     el('start').value=snapshot.days[0].date;
     el('end').value=snapshot.days.at(-1).date;
     el('start').max=el('end').max=app.today();
@@ -4121,6 +4130,13 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
     setTimeout(()=>URL.revokeObjectURL(url),60000);
     el('message').textContent='HTML-bestand gedownload.';
   };
+  el('excel').onclick=()=>{
+    const quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+    const rows=[['Datum','Dagdeel','Product','Gram','kcal','Eiwit (g)','Vet (g)','Koolhydraten (g)','Suikers (g)']];
+    for(const day of snapshot.days.filter(d=>d.closed))for(const x of day.items)rows.push([day.date,x.meal,x.name,x.g,x.k,x.p,x.fat,x.carbs,x.sugar]);
+    const csv='\uFEFF'+rows.map(r=>r.map(v=>quote(typeof v==='number'?String(v).replace('.',','):v)).join(';')).join('\r\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=d.createElement('a');a.href=url;a.download='Julia-voedingsdagboek.csv';d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  };
   el('print').onclick=()=>{
     if(app){
       d.body.classList.add('dr-print-app');
@@ -4164,7 +4180,7 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
   const page=$('dietistPage');
   let view;
   window.renderDietist=()=>{
-    if(!view)view=mountDietReport(page,recent(30),{read,recent,today:localDate});
+    if(!view)view=mountDietReport(page,recent(14),{read,recent,today:localDate});
     else view.refresh();
   };
   $('navDietist').onclick=()=>showPage('dietist');
