@@ -3896,7 +3896,7 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
     <div class="dr-panel">
       <h3>Inname per voedingsstof</h3>
       <p class="dr-muted">Onvolledig betekent dat er waarden ontbreken. Bij ontbrekende waarden staat een minimumschatting per dag (*); onbekend is niet nul. Dit overzicht beschrijft de geregistreerde inname. Een medisch tekort vraagt een beoordeling door het behandelteam.</p>
-      <div data-dr="nutrients"></div><h3>Vitaminen en mineralen</h3><div data-dr="micros"></div><h3>Suikers en dagdelen</h3><div data-dr="sugars"></div><h3>Dagelijkse variatie</h3><div data-dr="variation"></div><div data-dr="labs"></div>
+      <div data-dr="nutrients"></div><section data-dr="microSection"><h3>Vitaminen en mineralen</h3><div data-dr="micros"></div></section><h3>Suikers en dagdelen</h3><div data-dr="sugars"></div><h3>Dagelijkse variatie</h3><div data-dr="variation"></div>
       <p class="dr-muted" data-dr="sources"></p>
     </div>
     <div class="dr-panel dr-screen">
@@ -4004,12 +4004,11 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
     const mean=(key,unit,entries=items)=>{const v=total(entries,key);return v.count&&logged.length?display(v.sum/logged.length,unit)+(v.complete?'':'*'):'Onbekend';};
     const nutrientRows=(group)=>group.map(([key,label,unit])=>{const v=total(items,key),target=numeric(targets[key]);return row([label,mean(key,unit),target?display(target,unit):'—',target&&v.complete&&logged.length?fmt(100*v.sum/logged.length/target)+'%':'—',v.complete?'Volledig':v.count?'Onvolledig':'Onbekend']);});
     el('nutrients').innerHTML=table(['Voedingsstof','Gemiddeld per dag','Dagdoel','Dekking','Datakwaliteit'],nutrientRows(macros));
-    el('micros').innerHTML=table(['Voedingsstof','Gemiddeld per dag','Dagdoel','Dekking','Datakwaliteit'],nutrientRows(micros))+'<p>Dagdoelen worden door de diëtist ingevuld. Geen automatische diagnose of suppletieadvies.</p>';
+    const knownMicros=micros.filter(([key])=>total(items,key).count>0); el('microSection').style.display=knownMicros.length?'':'none'; el('micros').innerHTML=table(['Voedingsstof','Gemiddeld per dag','Dagdoel','Dekking','Datakwaliteit'],nutrientRows(knownMicros))+'<p>Dagdoelen worden door de diëtist ingevuld. Geen automatische diagnose of suppletieadvies.</p>';
     const sugar=total(items,'sugar'), carbs=total(items,'carbs');
     const top=new Map();for(const x of items){if(x.sugar!=null)top.set(x.name,(top.get(x.name)||0)+x.sugar);}
     el('sugars').innerHTML='<p>Totale suikers: '+mean('sugar','g')+' per dag. Vrije suikers: onbekend.</p>'+ (sugar.complete&&carbs.complete&&carbs.sum>0?'<p>Aandeel suikers in koolhydraten: '+fmt(100*sugar.sum/carbs.sum)+'%</p>':'')+table(['Dagdeel','Gem. suiker/dag'],meals.map(([k,l])=>row([l,mean('sugar','g',items.filter(x=>x.meal===k))])))+table(['Top 10 bekende suikerbronnen','Gem. g/dag'],[...top].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([n,v])=>row([esc(n),fmt(v/logged.length)])));
     el('variation').innerHTML=table(['Voedingsstof','Laagste','Gemiddelde','Hoogste'],macros.filter(([k])=>['k','p','sugar'].includes(k)).map(([k,l,u])=>{const vals=logged.map(d=>total(d.items,k)).filter(v=>v.complete).map(v=>v.sum);return row([l,vals.length?display(Math.min(...vals),u):'—',mean(k,u),vals.length?display(Math.max(...vals),u):'—']);}));
-    const labs=snapshot.labs||[];el('labs').innerHTML=labs.length?'<h3>Laatste beschikbare bloedwaarden</h3>'+table(['Bepaling','Datum','Uitslag','Referentie'],labs.map(x=>row([esc(x.name),esc(x.date),esc((x.qualifier||'')+x.value+' '+(x.unit||'')+' '+(x.flag||'')),esc((x.min??'—')+' – '+(x.max??'—'))]))):'';
     const sample=[...logged].sort((a,b)=>hash(a.date)-hash(b.date)).slice(0,7).sort((a,b)=>a.date.localeCompare(b.date));
     el('printDetail').innerHTML='<h3>Producten per dag en dagdeel · '+sample.length+' geselecteerde dagen</h3>'+sample.map(day=>'<section class="dr-print-day"><h4>'+date(day.date)+'</h4>'+mealDetail(day,'')+'</section>').join('');
     const usedSources=list.flatMap(p=>{
@@ -4155,7 +4154,7 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
       }));
       return {date,closed:!!entryDay?.closed,items};
     });
-    let labs=[];try{const raw=JSON.parse(localStorage.getItem('julia-lab-results-v1')||'{}');const latest=new Map();for(const x of Object.values(raw)){if(!x||!x.name||!x.date||x.date>end||! /ammon|glutamine|alanine|citrulline|valine|leucine|isoleucine|ferritine|vitamine|folaat|zink|^Hb$|^MCV$|ureum|calcium/i.test(x.name))continue;const prev=latest.get(x.name);if(!prev||x.date+' '+(x.time||'')>prev.date+' '+(prev.time||''))latest.set(x.name,x);}labs=[...latest.values()];}catch(e){} return {days,labs,energyGoal:safeNumber($('analysisEnergy')?.value),proteinLimit:safeNumber($('analysisProteinMax')?.value)};
+    return {days,energyGoal:safeNumber($('analysisEnergy')?.value),proteinLimit:safeNumber($('analysisProteinMax')?.value)};
   }
   function recent(length){
     const end=localDate(), start=new Date(end+'T12:00:00');
