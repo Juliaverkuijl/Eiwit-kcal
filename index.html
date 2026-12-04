@@ -3894,7 +3894,7 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
       </div><p class="dr-screen dr-below" data-dr="periodError" role="status" hidden></p>`:''}
       <div class="dr-controls dr-screen">
         <button type="button" data-dr="download">Download HTML</button><button type="button" data-dr="excel">Excel (CSV)</button>
-        <button type="button" class="dr-secondary" data-dr="print">Afdrukken / PDF</button>
+        <button type="button" class="dr-secondary" data-dr="print">Afdrukken / PDF</button><button type="button" data-dr="savePdf">Opslaan als PDF</button>
       </div>
       <p class="dr-muted dr-screen" data-dr="message" role="status">${app?'Het HTML-bestand bevat alleen deze periode en kan als bijlage naar de diëtist.':'Dit overzicht werkt lokaal. Download een nieuwe versie om aanvullingen te bewaren.'}</p>
       <h3>Gemiddelde per dag</h3><div class="dr-cards" data-dr="stats"></div>
@@ -4138,6 +4138,7 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
     const csv='\uFEFF'+rows.map(r=>r.map(v=>quote(typeof v==='number'?String(v).replace('.',','):v)).join(';')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=d.createElement('a');a.href=url;a.download='Julia-voedingsdagboek.csv';d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   };
+  el('savePdf').onclick=()=>{ el('message').textContent='Kies Opslaan als PDF als bestemming in het afdrukvenster. Op iPhone: open het afdrukvoorbeeld en kies Deel > Bewaar in Bestanden.'; el('print').click(); };
   el('print').onclick=()=>{
     if(app){
       d.body.classList.add('dr-print-app');
