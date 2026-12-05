@@ -4372,6 +4372,36 @@ function labRelativePosition(x){
 function labCompareLabel(x){
  return x.name+(x.unit?' ('+x.unit+')':'');
 }
+function labAutoAnalysis(series){
+ const box=document.createElement('section');box.style.cssText='border:1px solid #cbd7d4;border-radius:10px;padding:12px;margin:12px 0;';
+ const heading=document.createElement('strong');heading.textContent='Analyse & opvallendheden';box.append(heading);
+ const add=(t)=>{const p=document.createElement('p');p.style.cssText='font-size:13px;line-height:1.5;margin:8px 0';p.textContent=t;box.append(p)};
+ const f=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1});
+ const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+ const exact=item=>item.rows.filter(r=>!r.qualifier&&Number.isFinite(r.value));
+ const label=r=>f(r.value)+' '+(r.unit||'')+' ('+labCompareDate(r.date)+')';
+ for(const item of series){
+  const rows=exact(item),n=rows.length;const name=item.sample.name;
+  if(!n){add(name+': onvoldoende exacte metingen voor analyse.');continue}
+  const last=rows.at(-1),prev=rows.at(-2),max=rows.reduce((a,b)=>a.value>=b.value?a:b),min=rows.reduce((a,b)=>a.value<=b.value?a:b);
+  let t=name+': laatste exacte waarde '+label(last)+'.';
+  if(prev)t+=' Vorige '+label(prev)+'; verschil '+(last.value-prev.value>0?'+':'')+f(last.value-prev.value)+'.';
+  if(n>=6){const k=Math.min(5,Math.floor(n/2)),a=avg(rows.slice(0,k).map(r=>r.value)),b=avg(rows.slice(-k).map(r=>r.value));t+=' Gemiddelde eerste '+k+' versus laatste '+k+' metingen: '+f(a)+' → '+f(b)+'.';}
+  if(n>1)t+=' Laagste '+label(min)+'; hoogste '+label(max)+'.';
+  const known=rows.filter(r=>Number.isFinite(r.min)||Number.isFinite(r.max));const high=known.filter(r=>labBoundaryStatus(r).direction.includes('↑')).length,low=known.filter(r=>labBoundaryStatus(r).direction.includes('↓')).length;
+  t+=' '+(known.length?high+' boven en '+low+' onder de beschikbare grenzen ('+known.length+'/'+n+' met referentie).':'Geen passende referentiegrenzen voor deze metingen.');add(t);
+ }
+ for(let i=0;i<series.length;i++)for(let j=i+1;j<series.length;j++){
+  const daily=item=>{const m=new Map();for(const r of exact(item)){if(!m.has(r.date))m.set(r.date,[]);m.get(r.date).push(r.value)}return m};
+  const a=daily(series[i]),b=daily(series[j]),dates=[...a.keys()].filter(d=>b.has(d));
+  if(dates.length<5){add(series[i].sample.name+' / '+series[j].sample.name+': '+dates.length+' gezamenlijke meetdagen; te weinig voor een betrouwbare vergelijking.');continue}
+  const x=dates.map(d=>avg(a.get(d))),y=dates.map(d=>avg(b.get(d))),mx=avg(x),my=avg(y),dx=x.map(v=>v-mx),dy=y.map(v=>v-my),den=Math.sqrt(dx.reduce((s,v)=>s+v*v,0)*dy.reduce((s,v)=>s+v*v,0));
+  add(series[i].sample.name+' / '+series[j].sample.name+': '+dates.length+' gezamenlijke meetdagen. '+(den?'Lineaire samenhang r = '+f(dx.reduce((s,v,k)=>s+v*dy[k],0)/den)+'. ':'Samenhang niet berekenbaar. ')+'Dag gemiddelden; niet noodzakelijk dezelfde afnametijd. Geen bewijs voor oorzaak.');
+ }
+ const names=series.map(i=>i.sample.name.toLowerCase());
+ if(names.some(n=>/ammoniak|glutamine|glutamaat|citrulline|valine|leucine/.test(n)))add('OTC-aandachtspunt: bespreek stikstofbelasting en aminozuurbalans samen met voeding, ziekte, afnamemethode en medicatie. Een normale ammoniakwaarde sluit andere afwijkingen niet uit.');
+ add('Automatische beschrijvende analyse, geen diagnose of behandeladvies. Referentiegrenzen zijn geen persoonlijke OTC-streefwaarden. Bij acute klachten volg het noodprotocol.');return box;
+}
 function renderLabComparison(all,period){
  const panel=e('labComparePanel'), toggle=e('labCompareToggle');
  const unitLabel=e('labChartUnitLabel');
@@ -4483,6 +4513,7 @@ function renderLabComparison(all,period){
    else{const p=document.createElement('p');p.textContent='Geen metingen in deze periode';plot.append(p)}
   }
  }
+ plot.append(labAutoAnalysis(series));
  for(const item of series){
   const group=document.createElement('div');group.className='labrow';
   const title=document.createElement('strong');title.textContent=labCompareLabel(item.sample);group.append(title);
