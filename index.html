@@ -712,14 +712,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <label>Begindatum<input type="date" id="labPeriodStart"></label>
 <label>Einddatum<input type="date" id="labPeriodEnd"></label>
 </div><label id="labChartUnitLabel" hidden style="margin-bottom:8px">Eenheid (niet combineren)<select id="labChartUnit"></select></label><div id="labComparePanel" hidden>
-<button type="button" id="labComparePreset">Ammoniak, glutamine en citrulline</button>
+<label>Vergelijking<select id="labComparePreset">
+<option value="metabool">Ammoniak, glutamine en alanine</option>
+<option value="essentieel">Glutamine, valine, leucine en isoleucine</option>
+<option value="citrulline">Citrulline en arginine</option>
+<option value="eigen">Eigen selectie</option>
+</select></label>
 <label>Bloedwaarde kiezen<select id="labComparePick"></select></label>
 <button type="button" id="labCompareAdd" disabled>Toevoegen aan vergelijking</button>
 <div id="labCompareSelected"></div>
 <label><input type="checkbox" id="labCompareMode"> Ten opzichte van referentie</label>
 <label hidden>Meetdatum<select id="labCompareDate"></select></label>
-<label><input type="checkbox" id="labCompareZoom" checked style="width:auto"> Ammoniak: detailweergave tot 200 µmol/L</label><div id="labComparePlots"></div>
-<div id="labCompareReadings" aria-live="polite"></div>
+<label><input type="checkbox" id="labCompareZoom" checked style="width:auto"> Ammoniak: detailweergave tot 200 µmol/L</label><div id="labCompareReadings" aria-live="polite"></div>
+<div id="labComparePlots"></div>
 </div><div id="labChart"></div><details id="labMeasurementDetails" class="labCategoryGroup"><summary>Afzonderlijke metingen</summary><div id="labRows"></div></details></section><section class="card"><h2>Bloeduitslagen synchroniseren</h2><p class="small" id="labSyncInfo" role="status">Bloed-synchronisatie: nog niet gecontroleerd</p><button type="button" id="labSyncNow">Synchroniseer bloeduitslagen</button><details class="labCategoryGroup"><summary>Beheer bloeduitslagen</summary><p><strong>Eigen bloedwaarde</strong></p><input id="labCustom" placeholder="Naam bloedwaarde"><input id="labUnit" placeholder="Eenheid"><button id="labAdd">Toevoegen aan categorie</button><button id="labImport">Importeer en vervang alle bloeduitslagen</button><p class="small">Het gekozen JSON-bestand vervangt alle bestaande bloeduitslagen. Vooraf wordt een reservekopie gemaakt.</p><input id="labImportFile" type="file" accept=".json,application/json" hidden><button id="labExport">Export bloeduitslagen</button><details class="labCategoryGroup"><summary>Wissen of vervangen op alle toestellen</summary><button type="button" id="labReset" style="background:#fff;color:#b91c1c;border:1px solid #b91c1c;width:100%">Wis alle bloeduitslagen</button><button type="button" id="labResetBackup" hidden>Download reservekopie vóór wissen</button><button type="button" id="labPublish">Publiceer lokale bloeduitslagen naar alle toestellen</button><p class="small" id="labResetStatus" role="status" aria-live="polite"></p></details></details></section></section></main><nav class="nav"><div class="navinner"><button id="navDashboard" class="active">◉ Dashboard</button><button id="navProducts">⌕ Producten</button><button id="navNutrition">🥗 Voeding</button><button id="navRecipes">🍽️ Recepten</button><button id="navHistory">📊 Analyse</button><button id="navAnalysis" hidden style="display:none!important" aria-hidden="true" tabindex="-1">📈 Analyse</button><button id="navGrowth">📏 Groei</button><button id="navLab">🩸 Bloed</button><button type="button" id="navDietist" aria-controls="dietistPage">📋 Diëtist</button><button id="navToday" hidden style="display:none!important" aria-hidden="true" tabindex="-1">⌂ Vandaag</button></div></nav>
 <style>.nutritionFilters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.nutritionFilters input{grid-column:1/-1;min-width:0}.nutritionFilters select{min-width:0;width:100%}.nutritionItem{width:100%;text-align:left;display:flex;flex-direction:column;gap:5px;margin:7px 0;padding:12px;border:1px solid #d6e5df;border-radius:10px;background:#f7fcf9;color:#183d32}.nutritionItem span{font-size:12px;color:#326458}.navinner{gap:2px}.navinner button{font-size:clamp(9px,2.1vw,13px);padding-left:3px;padding-right:3px}</style><script>
 const $=id=>document.getElementById(id),fmt=(v,d=1)=>Number(v).toLocaleString('nl-NL',{maximumFractionDigits:d});const fmtProtein=v=>Number(v).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1});let selected=null;const key='eiwitkcal-v3';let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{}const diaryKey='eiwitkcal-dagboek-v1';const localDate=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};let diary={};try{diary=JSON.parse(localStorage.getItem(diaryKey)||'{}');if(!diary||typeof diary!=='object'||Array.isArray(diary))diary={}}catch{diary={}}let currentDate=localDate();if(!Object.keys(diary).length&&Array.isArray(saved.entries)&&saved.entries.length){diary[currentDate]={entries:saved.entries.map(x=>({...x,meal:x.meal||'overig'})),closed:false}}let entries=[];$('limit').value=21;$('kcalGoal').value=1500;let selectedMeal='ochtend';const mealNames={ochtend:'Ochtend',middag:'Middag',avond:'Avond',overig:'Overig'};const meals=['ochtend','middag','avond','overig'];function loadDay(date=localDate()){currentDate=date;if(!diary[currentDate])diary[currentDate]={entries:[],closed:false};entries=diary[currentDate].entries;if(!Array.isArray(entries))entries=diary[currentDate].entries=[];$('dateLabel').textContent=new Date(currentDate+'T12:00:00').toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});persist()}function ensureDate(){if(currentDate!==localDate()&&!window.eiwitBrowsingDate){loadDay();totals()}}
@@ -4435,7 +4440,17 @@ function labPeriodBounds(choice,start,end,today=new Date()){
 function labDateInPeriod(date,{start,end}){
  return (!start||date>=start)&&(!end||date<=end);
 }
-const labCompare={active:false,keys:[],date:''};
+const labCompare={active:false,preset:'metabool',keys:[],date:''};
+const labComparePresets={
+ metabool:[['Ammoniak'],['Glutamine'],['Alanine']],
+ essentieel:[['Glutamine'],['Valine'],['Leucine'],['(Allo)isoleucine','Isoleucine + alloisoleucine','Isoleucine']],
+ citrulline:[['Citrulline'],['Arginine']]
+};
+const labCompareEvents={
+ '2021-10-20':'Julia voelde zich niet fit en lag veel op de grond.',
+ '2021-11-02':'In het behandelverslag werd Ravicti verhoogd naar 3 × 1,6 ml.',
+ '2026-07-23':'Julia was vijf dagen ziek en kreeg tijdelijk vijf dagen dubbele Ravicti.'
+};
 const labCompareColors=['#087e72','#345dad','#a63557','#886407'];
 const labCompareKey=x=>JSON.stringify([x.name,x.unit||'']);
 const labCompareDate=date=>date.split('-').reverse().join('-');
@@ -4537,7 +4552,20 @@ function renderLabComparison(all,period){
   const key=labCompareKey(x);
   if(!available.has(key))available.set(key,x);
  }
+ const presetPicker=e('labComparePreset');
+ presetPicker.value=labCompare.preset;
+ const preset=labComparePresets[labCompare.preset];
+ if(preset){
+  const samples=[...available.values()];
+  labCompare.keys=preset.flatMap(names=>{
+   const matches=samples.filter(row=>names.some(name=>normLabName(row.name)===normLabName(name)));
+   const sample=matches.find(row=>row.unit==='µmol/L')||matches[0];
+   return sample?[labCompareKey(sample)]:[];
+  });
+ }
  const picker=e('labComparePick'),previous=picker.value;
+ picker.closest('label').hidden=Boolean(preset);
+ e('labCompareAdd').hidden=Boolean(preset);
  picker.replaceChildren(option('','Kies een bloedwaarde'));
  for(const [key,x] of [...available].sort((a,b)=>labCompareLabel(a[1]).localeCompare(labCompareLabel(b[1]),'nl'))){
   if(!labCompare.keys.includes(key))picker.add(option(key,labCompareLabel(x)));
@@ -4559,7 +4587,7 @@ function renderLabComparison(all,period){
   button.setAttribute('aria-label',labCompareLabel(sample)+' verwijderen uit vergelijking');
   button.style.color=color;
   button.onclick=()=>{labCompare.keys=labCompare.keys.filter(k=>k!==key);render()};
-  selected.append(button);
+  if(!preset)selected.append(button);
  }
 
  const plot=e('labComparePlots'),detail=e('labCompareReadings'),datePicker=e('labCompareDate');
@@ -4571,8 +4599,9 @@ function renderLabComparison(all,period){
  if(!series.length){plot.textContent='Kies maximaal vier bloedwaarden.';return}
  const dates=[...new Set(series.flatMap(item=>item.rows.map(x=>x.date)))].sort();
  if(!dates.length){plot.textContent='Geen uitslagen in deze periode.';return}
- if(!dates.includes(labCompare.date))labCompare.date=dates.at(-1);
- datePicker.replaceChildren(...dates.slice().reverse().map(date=>option(date,labCompareDate(date))));
+ const dateOptions=[...new Set([...dates,...Object.keys(labCompareEvents).filter(date=>date>=dates[0]&&date<=dates.at(-1))])].sort();
+ if(!dateOptions.includes(labCompare.date))labCompare.date=dates.at(-1);
+ datePicker.replaceChildren(...dateOptions.reverse().map(date=>option(date,labCompareDate(date)+(labCompareEvents[date]?' · notitie':''))));
  datePicker.value=labCompare.date;dateLabel.hidden=false;
  const relative=e('labCompareMode').checked;
  const start=Date.parse(period.start||dates[0]),end=Date.parse(period.end||dates.at(-1));
@@ -4582,7 +4611,9 @@ function renderLabComparison(all,period){
   if(!points.length)return;
   const values=points.map(point=>point.value);
   const zoom=!relative&&e('labCompareZoom').checked&&items[0].sample.name.toLowerCase()==='ammoniak'&&items[0].sample.unit==='µmol/L';
-  const low=zoom?0:Math.min(...values,...(relative?[0]:[])),high=zoom?200:Math.max(...values,...(relative?[100]:[]));
+  const bounds=relative?[]:points.flatMap(({row})=>[row.min,row.max].filter(Number.isFinite));
+  const low=zoom?0:Math.min(...values,...bounds,...(relative?[0]:[]));
+  const high=zoom?200:Math.max(...values,...bounds,...(relative?[100]:[]));
   if(zoom){const note=document.createElement('p');note.className='small';note.textContent='Detailweergave: '+values.filter(v=>v>200).length+' metingen boven 200 staan als driehoek bovenaan. Schakel detailweergave uit voor de volledige schaal.';plot.append(note)}
   const pad=(high-low||Math.abs(high)*0.1||1)*0.06;
   const y=value=>103-((zoom?Math.min(value,200):value)-low+pad)/(high-low+2*pad)*83;
@@ -4599,6 +4630,21 @@ function renderLabComparison(all,period){
   for(const value of [...new Set(relative?[0,100]:Array.from({length:5},(_,i)=>low+(high-low)*i/4))]){
    node('line',{x1:51,x2:314,y1:y(value),y2:y(value),stroke:'#cbd7d4'});
    node('text',{x:47,y:y(value)+3,'text-anchor':'end','font-size':9,fill:'currentColor'},value.toLocaleString('nl-NL',{maximumSignificantDigits:4}));
+  }
+  if(!relative){
+   for(const field of ['min','max']){
+    const refs=points.filter(({row})=>Number.isFinite(row[field])&&(!zoom||row[field]<=200));
+    for(const {row} of refs)node('line',{x1:x(row.date)-2,x2:x(row.date)+2,y1:y(row[field]),y2:y(row[field]),stroke:'#6f817d'});
+   }
+  }
+  for(const [date,description] of Object.entries(labCompareEvents)){
+   if(Date.parse(date)<start||Date.parse(date)>end)continue;
+   const marker=node('path',{d:`M${x(date)-3},12 h6 l-3,5 z`,fill:'#886407'});
+   const title=document.createElementNS(svg.namespaceURI,'title');
+   title.textContent=labCompareDate(date)+' · '+description;
+   marker.append(title);
+   marker.style.cursor='pointer';
+   marker.onclick=()=>{labCompare.date=date;renderLabComparison(all,period)};
   }
   node('line',{x1:x(labCompare.date),x2:x(labCompare.date),y1:18,y2:106,stroke:'#6f817d','stroke-dasharray':'3 2'});
   for(const item of items){
@@ -4626,26 +4672,65 @@ function renderLabComparison(all,period){
    if(omitted){const p=document.createElement('p');p.className='small';p.textContent=labCompareLabel(item.sample)+': '+omitted+' alleen in de gewone grafiek en bij de metingen.';plot.append(p)}
   }
  }else{
+  const legend=document.createElement('p');
+  legend.className='small';
+  legend.textContent='Grijze streepjes = referentiegrenzen · driehoek bovenaan = notitie';
+  plot.append(legend);
   for(const item of series){
    const title=document.createElement('strong');title.textContent=labCompareLabel(item.sample);title.style.color=item.color;plot.append(title);
-   if(item.rows.length){const v=item.rows.filter(r=>!r.qualifier).map(r=>r.value);const last=item.rows.at(-1);const stats=document.createElement('p');stats.className='small';const f=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1});stats.textContent='Laatste: '+(last.qualifier||'')+f(last.value)+' ('+labCompareDate(last.date)+') · '+item.rows.length+' metingen'+(v.length?' · Gem. '+f(v.reduce((a,b)=>a+b,0)/v.length)+' · Min/max '+f(Math.min(...v))+' / '+f(Math.max(...v)):'');plot.append(stats);chart([item]);}
+   if(item.rows.length&&preset){chart([item]);}
+   else if(item.rows.length){const v=item.rows.filter(r=>!r.qualifier).map(r=>r.value);const last=item.rows.at(-1);const stats=document.createElement('p');stats.className='small';const f=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1});stats.textContent='Laatste: '+(last.qualifier||'')+f(last.value)+' ('+labCompareDate(last.date)+') · '+item.rows.length+' metingen'+(v.length?' · Gem. '+f(v.reduce((a,b)=>a+b,0)/v.length)+' · Min/max '+f(Math.min(...v))+' / '+f(Math.max(...v)):'');plot.append(stats);chart([item]);}
    else{const p=document.createElement('p');p.textContent='Geen metingen in deze periode';plot.append(p)}
   }
  }
- plot.append(labAutoAnalysis(series));
- for(const item of series){
-  const group=document.createElement('div');group.className='labrow';
-  const title=document.createElement('strong');title.textContent=labCompareLabel(item.sample);group.append(title);
-  const readings=item.rows.filter(row=>row.date===labCompare.date);
-  if(!readings.length){const p=document.createElement('div');p.textContent='Geen meting op deze datum';group.append(p)}
-  for(const row of readings){
-   const record=document.createElement('div');
-   const mark=row.flag||({hoog:'↑',laag:'↓'}[row.source_flag]||'');
-   const status=labBoundaryStatus(row);
-   record.textContent=[row.time||'Tijd onbekend',(row.qualifier||'')+row.value.toLocaleString('nl-NL',{maximumFractionDigits:12})+(row.unit?' '+row.unit:''),mark,status.label].filter(Boolean).join(' · ');
-   group.append(record);
+ if(!preset)plot.append(labAutoAnalysis(series));
+ const table=document.createElement('table');
+ table.style.cssText='width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 14px';
+ const caption=table.createCaption();
+ caption.textContent='Uitslagen op '+labCompareDate(labCompare.date);
+ caption.style.cssText='text-align:left;font-weight:700;padding-bottom:5px';
+ const header=table.createTHead().insertRow();
+ for(const label of ['Bloedwaarde','Uitslag','Referentie']){
+  const cell=document.createElement('th');
+  cell.scope='col';
+  cell.style.textAlign='left';
+  cell.textContent=label;
+  header.append(cell);
+ }
+ const body=table.createTBody();
+ const format=value=>value.toLocaleString('nl-NL',{maximumFractionDigits:12});
+ const entries=preset?preset.map(names=>series.find(item=>names.some(name=>normLabName(name)===normLabName(item.sample.name)))||{sample:{name:names[0]},rows:[]}):series;
+ for(const {sample,rows} of entries){
+  const readings=rows.filter(row=>row.date===labCompare.date);
+  for(const row of readings.length?readings:[null]){
+   const tr=body.insertRow();
+   const label=document.createElement('th');
+   label.scope='row';
+   label.textContent=sample.name+(readings.length>1&&row.time?' · '+row.time:'');
+   label.style.cssText='text-align:left;font-weight:600';
+   tr.append(label);
+   const reading=tr.insertCell(),reference=tr.insertCell();
+   tr.style.borderTop='1px solid #cbd7d4';
+   if(!row){
+    reading.textContent='—';
+    reference.textContent='—';
+    continue;
+   }
+   const mark=row.flag||({hoog:'↑',laag:'↓'}[row.source_flag])||labBoundaryStatus(row).direction.trim();
+   reading.textContent=[(row.qualifier||'')+format(row.value),row.unit,mark].filter(Boolean).join(' ');
+   if(mark)reading.className='labHistoryFlag';
+   const hasMin=Number.isFinite(row.min),hasMax=Number.isFinite(row.max);
+   reference.textContent=hasMin&&hasMax?format(row.min)+'–'+format(row.max):
+    hasMin?'≥ '+format(row.min):hasMax?'≤ '+format(row.max):'—';
+   if(row.reference_operator&&hasMin!==hasMax)reference.textContent=row.reference_operator+' '+format(hasMin?row.min:row.max);
   }
-  detail.append(group);
+ }
+ detail.append(table);
+ if(labCompareEvents[labCompare.date]){
+  const note=document.createElement('p');
+  note.className='small';
+  note.textContent=labCompareEvents[labCompare.date];
+  detail.append(note);
  }
 }
 
@@ -4656,13 +4741,8 @@ e('labCompareAdd').onclick=()=>{
  const key=e('labComparePick').value;
  if(key&&labCompare.keys.length<4&&!labCompare.keys.includes(key)){labCompare.keys.push(key);render()}
 };
-e('labComparePreset').onclick=()=>{
- const available=Object.values(read()).filter(x=>x&&!x.deleted&&!x.custom&&x.date&&Number.isFinite(x.value));
- labCompare.keys=['Ammoniak','Glutamine','Citrulline'].flatMap(name=>{
-  const matches=available.filter(x=>normLabName(x.name)===normLabName(name));
-  const sample=matches.find(x=>x.unit==='µmol/L')||matches[0];
-  return sample?[labCompareKey(sample)]:[];
- });
+e('labComparePreset').onchange=()=>{
+ labCompare.preset=e('labComparePreset').value;
  render();
 };
 e('labCompareMode').onchange=render;e('labCompareZoom').onchange=render;
