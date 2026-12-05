@@ -1146,7 +1146,7 @@ function scannedPackagePortion(p){
  return null;
 }
 function isCracotteNaturel(p){
- return /^(?:(?:liga|lu) )?cracottes?(?: naturel)?$/i.test(String(p?.name||'').trim());
+ return /^(?:(?:liga|lu) )?cracottes?(?: naturel| picnic)?$/i.test(String(p?.name||'').trim());
 }
 function cracottePieceText(p){
  const grams=verifiedPortionFromProduct(p).grams;
@@ -1155,7 +1155,7 @@ function cracottePieceText(p){
 function verifiedPortionFromProduct(p){
  if(isCracotteNaturel(p)){
   const grams=p.portion?.source==='stuk'&&Number(p.portion.grams)>0?Number(p.portion.grams):8;
-  return {grams,source:'stuk',description:`Standaard stukgewicht: ${fmt(grams)} g.`};
+  return {grams,source:'stuk',description:`Standaard stukgewicht: ${fmt(grams)} g.${/picnic/i.test(p.name)?' Controleer het stukgewicht op de weegschaal.':''}`};
  }
  const name=String(p.name||'').toLocaleLowerCase('nl-NL');
  const store=String(p.store||p.brand||'').toLocaleLowerCase('nl-NL');
@@ -1846,7 +1846,7 @@ async function changeOwnProductPhoto(product, file) {
 }
 function productImageUrl(p) {
  const fields=[p.image,p.image_url,p.imageUrl,p.image_front_small_url,p.image_front_url,p.thumbnail,p.photo,p.photoUrl,p.imageFrontUrl,p.images?.[0]?.url,p.images?.[0]];
- return fields.map(v=>v?.url??v).find(v=>typeof v==='string'&&/^https?:\/\//i.test(v.trim()))?.trim()||(isCracotteNaturel(p)?'https://static.ah.nl/dam/product/AHI_4354523130313837343834?fileType=binary&rendition=800x800_JPG_Q90&revLabel=1':'');
+ return fields.map(v=>v?.url??v).find(v=>typeof v==='string'&&/^https?:\/\//i.test(v.trim()))?.trim()||(isCracotteNaturel(p)&&!/picnic/i.test(p.name)?'https://static.ah.nl/dam/product/AHI_4354523130313837343834?fileType=binary&rendition=800x800_JPG_Q90&revLabel=1':'');
 }
 function productBarcode(p) {
  const code=String(p.code||p.barcode||p.ean||p.gtin||'').trim();
