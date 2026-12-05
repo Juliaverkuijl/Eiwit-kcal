@@ -4448,34 +4448,78 @@ function labCompareLabel(x){
  return x.name+(x.unit?' ('+x.unit+')':'');
 }
 function labAutoAnalysis(series){
- const box=document.createElement('section');box.style.cssText='border:1px solid #cbd7d4;border-radius:10px;padding:12px;margin:12px 0;';
- const heading=document.createElement('strong');heading.textContent='Analyse & opvallendheden';box.append(heading);
- const add=(t)=>{const p=document.createElement('p');p.style.cssText='font-size:13px;line-height:1.5;margin:8px 0';p.textContent=t;box.append(p)};
- const f=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1});
- const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
- const exact=item=>item.rows.filter(r=>!r.qualifier&&Number.isFinite(r.value));
- const label=r=>f(r.value)+' '+(r.unit||'')+' ('+labCompareDate(r.date)+')';
- for(const item of series){
-  const rows=exact(item),n=rows.length;const name=item.sample.name;
-  if(!n){add(name+': onvoldoende exacte metingen voor analyse.');continue}
-  const last=rows.at(-1),prev=rows.at(-2),max=rows.reduce((a,b)=>a.value>=b.value?a:b),min=rows.reduce((a,b)=>a.value<=b.value?a:b);
-  let t=name+': laatste exacte waarde '+label(last)+'.';
-  if(prev)t+=' Vorige '+label(prev)+'; verschil '+(last.value-prev.value>0?'+':'')+f(last.value-prev.value)+'.';
-  if(n>=6){const k=Math.min(5,Math.floor(n/2)),a=avg(rows.slice(0,k).map(r=>r.value)),b=avg(rows.slice(-k).map(r=>r.value));t+=' Gemiddelde eerste '+k+' versus laatste '+k+' metingen: '+f(a)+' → '+f(b)+'.';}
-  if(n>1)t+=' Laagste '+label(min)+'; hoogste '+label(max)+'.';
-  const known=rows.filter(r=>Number.isFinite(r.min)||Number.isFinite(r.max));const high=known.filter(r=>labBoundaryStatus(r).direction.includes('↑')).length,low=known.filter(r=>labBoundaryStatus(r).direction.includes('↓')).length;
-  t+=' '+(known.length?high+' boven en '+low+' onder de beschikbare grenzen ('+known.length+'/'+n+' met referentie).':'Geen passende referentiegrenzen voor deze metingen.');add(t);
+ const box=document.createElement('section');
+ box.style.cssText='border:1px solid #cbd7d4;border-radius:10px;padding:12px;margin:12px 0';
+ const heading=document.createElement('strong');
+ heading.textContent='Verbanden over de gekozen periode';
+ box.append(heading);
+ const add=text=>{
+  const p=document.createElement('p');
+  p.style.cssText='font-size:13px;line-height:1.45;margin:7px 0 0';
+  p.textContent=text;
+  box.append(p);
+ };
+ const format=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1});
+ const avg=values=>values.reduce((sum,value)=>sum+value,0)/values.length;
+ const median=values=>{
+  const sorted=[...values].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+ };
+ const items=series.map(({sample,rows})=>{
+  const byDay=new Map();
+  for(const row of rows){
+   if(row.qualifier||!Number.isFinite(row.value))continue;
+   if(!byDay.has(row.date))byDay.set(row.date,[]);
+   byDay.get(row.date).push(row.value);
+  }
+  const days=new Map([...byDay].sort(([a],[b])=>a.localeCompare(b))
+   .map(([date,values])=>[date,avg(values)]));
+  return {name:sample.name,unit:sample.unit||'',days};
+ });
+ const pairs=[];
+ for(const [i,a] of items.entries())for(const b of items.slice(i+1)){
+  const dates=[...a.days.keys()].filter(date=>b.days.has(date));
+  if(dates.length<10)continue;
+  const x=dates.map(date=>a.days.get(date)),y=dates.map(date=>b.days.get(date));
+  const mx=avg(x),my=avg(y),dx=x.map(v=>v-mx),dy=y.map(v=>v-my);
+  const sumSquares=values=>values.reduce((sum,v)=>sum+v*v,0);
+  const denominator=Math.sqrt(sumSquares(dx)*sumSquares(dy));
+  if(!denominator)continue;
+  const r=dx.reduce((sum,v,k)=>sum+v*dy[k],0)/denominator;
+  pairs.push({a,b,dates,r});
  }
- for(let i=0;i<series.length;i++)for(let j=i+1;j<series.length;j++){
-  const daily=item=>{const m=new Map();for(const r of exact(item)){if(!m.has(r.date))m.set(r.date,[]);m.get(r.date).push(r.value)}return m};
-  const a=daily(series[i]),b=daily(series[j]),dates=[...a.keys()].filter(d=>b.has(d));
-  if(dates.length<5){add(series[i].sample.name+' / '+series[j].sample.name+': '+dates.length+' gezamenlijke meetdagen; te weinig voor een betrouwbare vergelijking.');continue}
-  const x=dates.map(d=>avg(a.get(d))),y=dates.map(d=>avg(b.get(d))),mx=avg(x),my=avg(y),dx=x.map(v=>v-mx),dy=y.map(v=>v-my),den=Math.sqrt(dx.reduce((s,v)=>s+v*v,0)*dy.reduce((s,v)=>s+v*v,0));
-  add(series[i].sample.name+' / '+series[j].sample.name+': '+dates.length+' gezamenlijke meetdagen. '+(den?'Lineaire samenhang r = '+f(dx.reduce((s,v,k)=>s+v*dy[k],0)/den)+'. ':'Samenhang niet berekenbaar. ')+'Dag gemiddelden; niet noodzakelijk dezelfde afnametijd. Geen bewijs voor oorzaak.');
+ pairs.sort((a,b)=>Math.abs(b.r)-Math.abs(a.r));
+ const strongest=pairs[0];
+ if(strongest&&Math.abs(strongest.r)>=0.3){
+  const {a,b,dates,r}=strongest;
+  const direction=r>0?'liggen vaker tegelijk hoger of lager':'liggen vaker in tegengestelde richting';
+  const strength=Math.abs(r)>=0.65?'sterk':'matig';
+  add(a.name+' en '+b.name+' '+direction+' ('+strength+' verband op '+dates.length+' gezamenlijke meetdagen).');
+  const weak=pairs.filter(pair=>Math.abs(pair.r)<0.3);
+  const weakNames=[...new Set(weak.flatMap(pair=>[pair.a.name,pair.b.name]))]
+   .filter(name=>name!==a.name&&name!==b.name);
+  const secondary=pairs.slice(1).find(pair=>Math.abs(pair.r)>=0.3);
+  if(secondary){
+   const direction=secondary.r>0?'bewegen ook vaak samen':'bewegen vaak in tegengestelde richting';
+   add(secondary.a.name+' en '+secondary.b.name+' '+direction+' ('+secondary.dates.length+' meetdagen).');
+  }else if(weakNames.length){
+   add('Voor '+weakNames.join(' en ')+' is de samenhang met de vergeleken waarden zwak.');
+  }
+ }else if(pairs.length){
+  add('De vergeleken waarden vertonen weinig lineaire samenhang op gezamenlijke meetdagen.');
+ }else if(items.length>1){
+  add('Voor een vergelijking zijn minimaal 10 gezamenlijke meetdagen met variatie nodig.');
  }
- const names=series.map(i=>i.sample.name.toLowerCase());
- if(names.some(n=>/ammoniak|glutamine|glutamaat|citrulline|valine|leucine/.test(n)))add('OTC-aandachtspunt: bespreek stikstofbelasting en aminozuurbalans samen met voeding, ziekte, afnamemethode en medicatie. Een normale ammoniakwaarde sluit andere afwijkingen niet uit.');
- add('Automatische beschrijvende analyse, geen diagnose of behandeladvies. Referentiegrenzen zijn geen persoonlijke OTC-streefwaarden. Bij acute klachten volg het noodprotocol.');return box;
+ const trends=items.flatMap(item=>{
+  const values=[...item.days.values()];
+  if(values.length<6)return [];
+  const count=Math.floor(values.length/3);
+  const early=format(median(values.slice(0,count))),late=format(median(values.slice(-count)));
+  return early===late?[]:[item.name+' '+early+' → '+late+(item.unit?' '+item.unit:'')];
+ });
+ if(trends.length)add('Mediaan van het eerste → laatste derde van de meetdagen · '+trends.join(' · ')+'.');
+ if(!box.querySelector('p'))add('Te weinig meetdagen voor een ontwikkeling over de periode.');
+ return box;
 }
 function renderLabComparison(all,period){
  const panel=e('labComparePanel'), toggle=e('labCompareToggle');
