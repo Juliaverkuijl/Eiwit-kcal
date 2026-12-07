@@ -3044,7 +3044,32 @@ if(dash&&mount){
  actions.addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn)return;const action=btn.dataset.action;
  $('navProducts')?.click();if(action==='scan'||action==='photo'){setTimeout(()=>{const id=action==='scan'?'scanBtn':'barcodePhotoBtn';$(id)?.click();if(action==='scan')$('scanArea')?.scrollIntoView({block:'nearest'});},120);return;}if(action==='fav'||action==='recent'){const quick=$('quickPanel');if(quick)quick.open=true;$(action==='fav'?'quickFav':'quickRecent')?.click();quick?.scrollIntoView({block:'center',behavior:'smooth'});}else{window.scrollTo({top:0,behavior:'instant'});}});
  const parse=t=>{const m=String(t||'').replace(/\s/g,'').replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.').match(/-?\d+(?:\.\d+)?/);return m?Number(m[0]):0};
- function update(){const pv=$('proteinBig')?.textContent||'0 g',kv=$('kcalBig')?.textContent||'0 kcal',p=parse(pv),k=parse(kv),pl=parse($('limit')?.value),kl=parse($('kcalGoal')?.value);const fmt=(n,d=0)=>n.toLocaleString('nl-NL',{maximumFractionDigits:d});for(const [kind,value,goal,unit,display] of [['Protein',p,pl,'g',pv],['Kcal',k,kl,'kcal',kv]]){const prefix='eiwit'+kind,pct=goal>0?Math.round(value/goal*100):0;const remaining=kind==='Protein'?Math.max(0,goal-value):Math.max(0,goal-value);const exceeded=kind==='Protein'&&goal>0&&value>goal;$(prefix+'Value').textContent=exceeded?'+'+fmt(value-goal,1)+' '+unit:fmt(remaining,kind==='Protein'?1:0)+' '+unit;$(prefix+'Goal').textContent='van '+fmt(goal,kind==='Protein'?1:0)+' '+unit;$(prefix+'Pct').textContent=goal>0?pct+'%':'Geen doel';$(prefix+'Hero').classList.toggle('heroRemainingOver',exceeded);$(prefix+'Hero').classList.toggle('heroRemainingMet',kind==='Kcal'&&goal>0&&value>=goal);$(prefix+'Bar').style.width=Math.max(0,Math.min(100,pct))+'%';$(prefix+'Hero').style.setProperty('--ring-progress',Math.max(0,Math.min(100,pct))+'%');$(prefix+'Hero').classList.toggle('heroOver',kind==='Protein'&&goal>0&&value>goal);}}
+ function update(){
+  const protein=parse($('proteinBig')?.textContent);
+  const kcal=parse($('kcalBig')?.textContent);
+  const fmt=(n,d=0)=>n.toLocaleString('nl-NL',{maximumFractionDigits:d});
+  for(const [kind,value,goal,unit] of [
+   ['Protein',protein,parse($('limit')?.value),'g'],
+   ['Kcal',kcal,parse($('kcalGoal')?.value),'kcal']
+  ]){
+   const prefix='eiwit'+kind,hero=$(prefix+'Hero');
+   const isKcal=kind==='Kcal';
+   const hasGoal=goal>0;
+   const aboveGoal=hasGoal&&value>goal;
+   const pct=hasGoal?(isKcal&&value<goal?Math.min(99,Math.round(value/goal*100)):Math.round(value/goal*100)):0;
+   const digits=isKcal?0:1;
+   const remaining=Math.max(0,goal-value);
+   $(prefix+'Value').textContent=(aboveGoal?'+'+fmt(value-goal,digits):fmt(remaining,digits))+' '+unit;
+   $(prefix+'Goal').textContent=isKcal&&aboveGoal?'boven doel':'van '+fmt(goal,digits)+' '+unit;
+   $(prefix+'Pct').textContent=hasGoal?pct+'%':'Geen doel';
+   hero.classList.toggle('heroRemainingOver',!isKcal&&aboveGoal);
+   hero.classList.toggle('heroRemainingMet',isKcal&&hasGoal&&value>=goal);
+   const progress=Math.max(0,Math.min(100,pct))+'%';
+   $(prefix+'Bar').style.width=progress;
+   hero.style.setProperty('--ring-progress',progress);
+   hero.classList.toggle('heroOver',!isKcal&&aboveGoal);
+  }
+ }
  let scheduled=false;const schedule=()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;update()})};for(const id of ['proteinBig','kcalBig']){const node=$(id);if(node)new MutationObserver(schedule).observe(node,{childList:true,characterData:true,subtree:true})}for(const id of ['limit','kcalGoal'])$(id)?.addEventListener('input',schedule);schedule();
  const notice=$('syncNotice');if(notice){notice.setAttribute('title','Tik om synchronisatie-instellingen te openen');notice.addEventListener('click',()=>{const d=$('syncDetails');if(d){d.open=!d.open;}})}
 }
@@ -3437,12 +3462,15 @@ window.eiwitOpenCalendar=function(){
 </script>
 
 <style id="fixProteinPercentRed20261116">
-/* Percentage is rood zonder achtergrond, ongeacht de groene voortgangsring. */
 #dashboardPage #eiwitProteinHero #eiwitProteinPct,
 #dashboardPage #eiwitKcalHero #eiwitKcalPct{
   color:#c62828!important; background:transparent!important;
   background-color:transparent!important;box-shadow:none!important;
   border:0!important;border-radius:0!important;
+}
+#dashboardPage #eiwitKcalHero.heroRemainingMet #eiwitKcalPct,
+#dashboardPage #eiwitKcalHero.heroRemainingMet #eiwitKcalValue{
+  color:#078843!important;
 }
 </style>
 <style id="compactPortionUpdate20261116">
