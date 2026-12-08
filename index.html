@@ -767,7 +767,7 @@ function renderTodayHockey(){
  detail.textContent=previous.length<3?' Controleer de energie-inname; minder dan 3 voorgaande dagen zijn volledig afgesloten.':below===3?' Aandacht: de 3 voorgaande afgesloten dagen lagen onder het tussendoel van 1.400 kcal. Volg het persoonlijke voedings- en sportplan.':below>0?' '+below+' van de 3 voorgaande dagen onder 1.400 kcal. Controleer of Julia voldoende energie krijgt.':' De 3 voorgaande afgesloten dagen haalden het tussendoel; dit zegt niet of sporten medisch veilig is.';
  box.replaceChildren(head,detail);box.hidden=false;box.classList.toggle('today-hockey-warning',below===3&&previous.length===3);
 }
-function totals(){updateTodayLock();let p=entries.reduce((s,x)=>s+(Number(x.p)||0),0),k=entries.reduce((s,x)=>s+(Number(x.k)||0),0),limit=Number($('limit').value),goal=Number($('kcalGoal').value);$('proteinSummary').textContent=`Eiwit: ${fmtProtein(p)} / ${fmtProtein(limit)} g`;$('proteinSummary').className=p>limit?'warning':'';$('proteinBig').textContent=fmtProtein(p)+' g';$('proteinBig').className=p>limit?'warning':'';$('proteinRemaining').textContent=p>limit?fmtProtein(p-limit)+' g boven limiet':fmtProtein(Math.max(0,limit-p))+' g over';$('proteinFill').classList.toggle('overlimit',p>limit);$('day').classList.toggle('protein-overlimit',p>limit);$('proteinFill').style.width=(limit>0?Math.min(100,p/limit*100):0)+'%';$('day').querySelector('.proteinTile').style.setProperty('--meter-progress',(limit>0?Math.min(100,Math.max(0,p/limit*100)):0)+'%');$('kcalSummary').textContent=`Calorieën: ${fmt(k,0)} / 1.400 kcal (tussendoel)`;$('kcalBig').textContent=fmt(k,0)+' kcal';$('kcalRemaining').textContent=k>=1400?fmt(k-1400,0)+' kcal boven tussendoel': 'Nog '+fmt(1400-k,0)+' kcal tot 1.400';$('day').classList.toggle('kcal-goal-met',k>=1400);$('kcalFill').style.width=Math.min(100,k/1400*100)+'%';$('day').querySelector('.kcalTile').style.setProperty('--meter-progress',Math.min(100,Math.max(0,k/1400*100))+'%');renderTodayHockey();renderMeals();renderNutrients();}
+function totals(){updateTodayLock();renderMissingDayNutrition();let p=entries.reduce((s,x)=>s+(Number(x.p)||0),0),k=entries.reduce((s,x)=>s+(Number(x.k)||0),0),limit=Number($('limit').value),goal=Number($('kcalGoal').value);$('proteinSummary').textContent=`Eiwit: ${fmtProtein(p)} / ${fmtProtein(limit)} g`;$('proteinSummary').className=p>limit?'warning':'';$('proteinBig').textContent=fmtProtein(p)+' g';$('proteinBig').className=p>limit?'warning':'';$('proteinRemaining').textContent=p>limit?fmtProtein(p-limit)+' g boven limiet':fmtProtein(Math.max(0,limit-p))+' g over';$('proteinFill').classList.toggle('overlimit',p>limit);$('day').classList.toggle('protein-overlimit',p>limit);$('proteinFill').style.width=(limit>0?Math.min(100,p/limit*100):0)+'%';$('day').querySelector('.proteinTile').style.setProperty('--meter-progress',(limit>0?Math.min(100,Math.max(0,p/limit*100)):0)+'%');$('kcalSummary').textContent=`Calorieën: ${fmt(k,0)} / 1.400 kcal (tussendoel)`;$('kcalBig').textContent=fmt(k,0)+' kcal';$('kcalRemaining').textContent=k>=1400?fmt(k-1400,0)+' kcal boven tussendoel': 'Nog '+fmt(1400-k,0)+' kcal tot 1.400';$('day').classList.toggle('kcal-goal-met',k>=1400);$('kcalFill').style.width=Math.min(100,k/1400*100)+'%';$('day').querySelector('.kcalTile').style.setProperty('--meter-progress',Math.min(100,Math.max(0,k/1400*100))+'%');renderTodayHockey();renderMeals();renderNutrients();}
 // Bewaar de invoereenheid bij dagboekregels. Bestaande pepernotenregels
 // krijgen alleen een stukweergave wanneer hun bekende 2 g/stuk schatting past.
 function entryPieceWeight(item){
@@ -904,6 +904,42 @@ function clearHistoricalDate(){historyTargetDate=null;sessionStorage.removeItem(
 function updateHistoricalBanner(){const date=activeHistoricalDate();if(!date)return;$('historyEditingBanner').hidden=false;$('historyEditingTitle').textContent='📅 Product toevoegen aan '+new Date(date+'T12:00:00').toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('add').textContent='Opslaan op '+new Date(date+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long'});}
 function isDayLocked(date){return !!diary[date]?.closed}
 function updateTodayLock(){const locked=isDayLocked(currentDate);const sw=$('todayLockSwitch');if(!sw)return;sw.classList.toggle('locked',locked);sw.setAttribute('aria-checked',String(locked));sw.querySelector('.lockKnob').textContent=locked?'🔒':'🔓';$('todayLockLabel').textContent=locked?'Dag vergrendeld':'Dag ontgrendeld';$('todayLockHint').textContent=locked?'De dag staat vast. Schuif terug om te wijzigen.':'Schuif om de dag vast te zetten.';$('closeDay').textContent=locked?'Dag ontgrendelen':'Dag vergrendelen en opslaan'}
+function missingProductNutrition(entry){
+ if(!entry)return [];
+ const fields={p:'eiwit',k:'calorieën',carbs:'koolhydraten',sugar:'suikers',fat:'vet',satFat:'verzadigd vet',unsatFat:'onverzadigd vet',fiber:'vezels',salt:'zout',sodium:'natrium'};
+ const value=key=>String(entry[key]??'').trim()===''?null:entry[key];
+ const derived=calculatedNutrition(Object.fromEntries(
+  ['fat','satFat','unsatFat','salt','sodium'].map(key=>[key,value(key)])
+ ),Infinity);
+ return Object.entries(fields).filter(([key])=>!knownNutrient(value(key))&&!Object.hasOwn(derived,key)).map(([,label])=>label);
+}
+function renderMissingDayNutrition(){
+ const dateBar=document.querySelector('#dashboardPage .dashboardDateBar');
+ if(!dateBar)return;
+ const missing=entries.map(entry=>[entry?.name||'Product',missingProductNutrition(entry)]).filter(([,fields])=>fields.length);
+ let details=document.getElementById('missingDayNutrition');
+ if(!details){
+  if(!missing.length)return;
+  details=document.createElement('details');
+  details.id='missingDayNutrition';
+  details.className='card';
+  details.append(document.createElement('summary'),document.createElement('ul'));
+  dateBar.after(details);
+ }
+ if(details.dataset.date!==currentDate){
+  details.open=false;
+  details.dataset.date=currentDate;
+ }
+ details.hidden=!missing.length;
+ details.querySelector('summary').textContent='Ontbrekende voedingswaarden ('+missing.length+')';
+ const list=details.querySelector('ul');
+ list.replaceChildren();
+ for(const [name,fields] of missing){
+  const item=document.createElement('li');
+  item.textContent=name+' — '+fields.join(', ');
+  list.appendChild(item);
+ }
+}
 function missingMacros(e){return [["fat","vet"],["sugar","suikers"],["carbs","koolhydraten"]].filter(([k])=>e[k]==null||String(e[k]).trim()===""||!Number.isFinite(Number(e[k]))||Number(e[k])<0).map(x=>x[1])}
 function setDayLock(date,locked){if(locked){const missing=(date===currentDate?entries:(diary[date]?.entries||[])).filter(e=>missingMacros(e).length);if(missing.length){alert("Dag kan niet worden afgesloten. Vul eerst de ontbrekende voedingswaarden aan:\n"+missing.map(e=>e.name+": "+missingMacros(e).join(", ")).join("\n"));return;}}if(!diary[date])diary[date]={entries:[],closed:false};diary[date].closed=locked;if(date===currentDate){persist();updateTodayLock();totals()}else saveHistoricalChange();if(!$('historyPage').hidden)renderHistory()}
 function guardDay(date){if(!isDayLocked(date))return true;alert('Deze dag is vergrendeld. Ontgrendel hem eerst via de schuifknop bij de dag in Historie.');return false}
@@ -3516,12 +3552,6 @@ function pick(date){
  const input=document.getElementById('dashDateInput');
  if(input){input.value=date;input.dispatchEvent(new Event('change',{bubbles:true}))}
 }
-function calendarHasMissingNutrition(dayEntries){
- const fields=['p','k','carbs','sugar','fat','satFat','unsatFat','fiber','salt','sodium'];
- return Array.isArray(dayEntries)&&dayEntries.some(entry=>
-  entry&&fields.some(key=>!knownNutrient(entry[key]))
- );
-}
 function render(){
  const e=overlay(),days=e.querySelector('#eiwitCalDays');days.replaceChildren();
  e.querySelector('#eiwitCalMonth').textContent=names[viewMonth]+' '+viewYear;
@@ -3535,7 +3565,7 @@ function render(){
   const day=diary[date];
   const dayEntries=date===currentDate?entries:day?.entries;
   const closed=day?.closed===true&&Array.isArray(dayEntries)&&dayEntries.length>0;
-  const missing=calendarHasMissingNutrition(dayEntries);
+  const missing=Array.isArray(dayEntries)&&dayEntries.some(entry=>missingProductNutrition(entry).length>0);
   b.classList.toggle('is-closed',closed);
   b.classList.toggle('has-missing',missing);
   if(closed||missing){
