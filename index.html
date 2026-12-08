@@ -1719,12 +1719,15 @@ function searchStore(p){
  return raw;
 }
 function searchProtein(p){return p.protein==null||String(p.protein).trim()===''||!Number.isFinite(Number(p.protein))||Number(p.protein)<0?Infinity:Number(p.protein)}
+function searchCompleteness(p){return ['protein','kcal','carbs','sugar','fat','satFat','fiber','salt','unsatFat','sodium',...microKeys].filter(k=>knownNutrient(p[k])).length;}
+function searchRecency(p){const v=p.updatedAt||p.modifiedAt||p.searchUpdatedAt||p.searchLastUsed||0;return Number(v)||Date.parse(v)||0;}
+function betterSearchProduct(a,b){return searchCompleteness(a)-searchCompleteness(b)||searchRecency(a)-searchRecency(b)||Number(a.searchLastUsed||0)-Number(b.searchLastUsed||0)||searchGroup(b)-searchGroup(a);}
 function sameSearchProduct(a,b){
  const ac=String(a.code||a.barcode||''),bc=String(b.code||b.barcode||'');
  if(ac&&bc)return ac===bc;
  if(productId(a)===productId(b))return true;
  const an=smartNormalize(a.name),bn=smartNormalize(b.name),as=smartNormalize(searchStore(a)),bs=smartNormalize(searchStore(b));
- return an===bn&&as===bs&&(!a.quantity||!b.quantity||smartNormalize(a.quantity)===smartNormalize(b.quantity));
+ return an===bn&&(as===bs||a.diaryUsed||b.diaryUsed)&&(!a.quantity||!b.quantity||smartNormalize(a.quantity)===smartNormalize(b.quantity));
 }
 // Read actual shared diary entries, including closed days, on every search.
 function diarySearchProducts(){
@@ -1734,17 +1737,16 @@ function diarySearchProducts(){
   const rows=diary[date]?.entries||[];
   for(const e of [...rows].reverse()){
    const g=Number(e.g);if(!e.name||!Number.isFinite(g)||g<=0||!knownNutrient(e.p))continue;
-   const key=smartNormalize(e.name);
+   const key=smartNormalize(e.name)+ (productBarcode(e)?"|"+productBarcode(e):"");
    if(out.has(key)){
     const metadata=productPhotoMetadata(e);
     if(metadata.code||metadata.image){
      if(!olderPhotos.has(key))olderPhotos.set(key,[]);
      olderPhotos.get(key).push({...metadata,name:e.name,protein:Number(e.p)*100/g,kcal:knownNutrient(e.k)?Number(e.k)*100/g:null});
     }
-    continue;
    }
-   const p={...productPhotoMetadata(e),name:e.name,brand:'Eerder gegeten',store:/\bpicnic\b/i.test(e.name)?'Picnic':'Dagboek',diaryUsed:true,diaryGrams:g,nutritionSource:'Eigen dagboek · '+date};
-   for(const [k,v] of [['protein','p'],['kcal','k'],...['sugar','fat','carbs','satFat','unsatFat','fiber','salt','sodium'].map(k=>[k,k])])p[k]=knownNutrient(e[v])?Number(e[v])*100/g:null;
+   const p={...productPhotoMetadata(e),name:e.name,brand:'Eerder gegeten',store:/\bpicnic\b/i.test(e.name)?'Picnic':'Dagboek',diaryUsed:true,diaryGrams:g,searchLastUsed:Date.parse(date+'T00:00:00'),searchUpdatedAt:e.updatedAt||e.modifiedAt||null,nutritionSource:'Eigen dagboek · '+date};
+   for(const [k,v] of [['protein','p'],['kcal','k'],...['sugar','fat','carbs','satFat','unsatFat','fiber','salt','sodium',...microKeys].map(k=>[k,k])])p[k]=knownNutrient(e[v])?Number(e[v])*100/g:null;
    if(e.entryUnit==='pieces'&&Number(e.pieceWeight)>0)p.portion={grams:Number(e.pieceWeight),source:'stuk',verified:true};
    if(key==='rijst'||key==='rijst 2 2'||key==='rijst 2,2'||key==='rijst 2.2'){
     p.name='Lassie Pandanrijst (gekookt)';p.brand='Lassie';
@@ -1752,10 +1754,10 @@ function diarySearchProducts(){
     p.nutritionSource='Verpakking Lassie · geschat kookgewicht 3×';
     const riceKey='lassie pandanrijst gekookt';if(!out.has(riceKey))out.set(riceKey,p);continue;
    }
-   out.set(key,p);
+   if(!out.has(key)||betterSearchProduct(p,out.get(key))>0)out.set(key,p);
   }
  }
- return [...out.values()].map(p=>withDiaryPhoto(p,olderPhotos.get(smartNormalize(p.name))||[]));
+ return [...out.values()].map(p=>withDiaryPhoto(p,olderPhotos.get(smartNormalize(p.name)+(productBarcode(p)?"|"+productBarcode(p):""))||[]));
 }
 function searchGroup(p){
  if(smartNormalize(p.name)==='cracotte picnic')return -1;
@@ -1769,7 +1771,7 @@ function searchOrder(a,b){return searchGroup(a)-searchGroup(b)||searchProtein(b)
 function orderedSearchProducts(items,q){
  const exactGrill=p=>/plantaardige\s+grillworst/i.test(q)&&/ah terra plantaardige grillworst/i.test(p.name)?1:0;
  const sorted=items.filter(p=>Number.isFinite(searchProtein(p))).map(p=>({...p,store:searchStore(p)})).sort((a,b)=>exactGrill(b)-exactGrill(a)||searchOrder(a,b)||productSearchScore(b,q)-productSearchScore(a,q));
- const out=[];for(const p of sorted){if(!out.some(x=>sameSearchProduct(x,p)))out.push(p)}return out;
+ const out=[];for(const p of sorted){const i=out.findIndex(x=>sameSearchProduct(x,p));if(i<0)out.push(p);else if(betterSearchProduct(p,out[i])>0)out[i]=p;}return out;
 }
 
 function picnicSearchContext(q,store){
@@ -2076,7 +2078,7 @@ function localSearchCandidates(q,store){
   const score=prefix?Math.max(100,productSearchScore(p,q)):productSearchScore(p.store==='NEVO'?{...p,name:p.name+' '+p.synonyms}:p,q);if(score<12)return;
   const key=smartNormalize(p.name)+'|'+smartNormalize(p.store||p.brand);
   const previous=found.get(key);
-  if(!previous||priority>previous.priority||priority===previous.priority&&score>previous.score)found.set(key,{product:p,priority,score});
+  if(!previous||betterSearchProduct(p,previous.product)>0||betterSearchProduct(p,previous.product)===0&&(priority>previous.priority||priority===previous.priority&&score>previous.score))found.set(key,{product:p,priority,score});
  };
  const autodropMini={name:'Autodrop Vegan mini cadillacs uitdeelzak (10 mini zakjes)',brand:'Autodrop',store:'PLUS',protein:null,kcal:null,fat:null,carbs:null,sugar:null,portion:{grams:20,source:'stuk',verified:true},quantity:'200 g',piecesCount:10};
  if(/autodrop|mini\s*zakjes|mini\s*cadillacs/i.test(smartNormalize(q)) && (store==='all'||store==='both'||store==='plus'||store==='off'||liveStoreMatches(autodropMini,store)))found.set('autodrop vegan mini cadillacs|plus',{product:autodropMini,priority:25,score:5000});
@@ -2093,7 +2095,7 @@ function localSearchCandidates(q,store){
  familySearch.products.forEach(p=>add(p,5));
  productLibrary.forEach(p=>add(p,7));
  explicitFavs.forEach(p=>add(p,5));
- favorites.forEach(f=>add(f.product,6));
+ favorites.forEach(f=>add({...f.product,searchLastUsed:f.last},6));
  liveSuggestionProducts.forEach(p=>add(p,2));
  const photoCandidates=[...found.values()].map(x=>x.product);
  diarySearchProducts().forEach(p=>add(withDiaryPhoto(p,photoCandidates),100));
@@ -2122,7 +2124,9 @@ function showSuggestions(){
  box.replaceChildren();let shown=0;
  if(!q){hideSuggestions();return;}
  const candidates=localSearchCandidates(q,store);
- for(const {product:p,priority} of candidates.slice(0,30)){
+ const best=orderedSearchProducts(candidates.map(x=>x.product),q);
+ const ranked=best.map(p=>({product:p,priority:candidates.find(x=>sameSearchProduct(x.product,p))?.priority||0}));
+ for(const {product:p,priority} of ranked.slice(0,30)){
    const b=document.createElement('button');b.type='button';b.className='suggestion';
    const t=document.createElement('span');t.textContent=(p.diaryUsed?'✓ ':priority>=5?'⭐ ':priority===4?'🕘 ':'🔎 ')+p.name;
    const sub=document.createElement('small');sub.textContent=(p.store||p.brand||'Product')+' · '+productInfoText(p).join(' | ')+' · tik om over te nemen';
