@@ -5238,6 +5238,12 @@ function labelMeasures(text){
   .map(([,number,unit])=>({amount:Number(number.replace(',','.')),unit:/^m/i.test(unit)?'ml':'g'}))
   .filter(measure=>measure.amount>0);
 }
+function valuesPer100(values, measure){
+ if(!measure||measure.amount===100)return values;
+ return Object.fromEntries(Object.entries(values).map(([key,value])=>[
+  key,Number((value*100/measure.amount).toPrecision(8))
+ ]));
+}
 function checkedEnergy(values,text){
  const kj=text.match(/(?:^|\n)\s*energie\b[^\n]*?\b(\d+(?:[.,]\d+)?)\s*kj\b/i);
  if(!kj||!knownNutrient(values.kcal))return false;
@@ -5346,7 +5352,7 @@ async function rereadTableNumbers(worker, canvas, result) {
   }
   return values;
 }
-function init(){const edit=document.querySelector('#calculator .nutritionEdit');if(!edit)return;const box=document.createElement('div');box.style.cssText='margin:10px 0;padding:10px;border:1px solid #bdd8cf;border-radius:10px';box.innerHTML='<button type="button" id="labelScanBtn">📷 Foto, screenshot of tekst toevoegen</button><div id="labelScanPanel" hidden><p class="small">Kies een foto van de voedingstabel. De waarden verschijnen hieronder ter controle.</p><input type="file" accept="image/*" id="labelScanFile"><textarea id="labelScanText" rows="10" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;resize:vertical" placeholder="Herkende tekst of geplakte etikettekst"></textarea><button type="button" id="labelScanParse">Waarden herkennen</button><p class="small" id="labelScanStatus" role="status"></p><label>Basis etiket<select id="labelScanBasis"><option value="g" selected>100 gram</option><option value="ml">100 ml</option><option value="portion">Per portie</option></select></label><div id="labelDensityRow" hidden><label>Gewicht van de hoeveelheid op het etiket (g)<input id="labelDensity" type="number" min="0.01" step="any" placeholder="Volgens verpakking of meting"></label></div><div id="labelScanResults"></div><button type="button" id="labelScanApply" disabled>Waarden overnemen en opslaan</button></div>';const microButton=document.getElementById('microSearch');if(microButton){microButton.after(box);}else{edit.prepend(box);}const e=id=>document.getElementById(id);
+function init(){const edit=document.querySelector('#calculator .nutritionEdit');if(!edit)return;const box=document.createElement('div');box.style.cssText='margin:10px 0;padding:10px;border:1px solid #bdd8cf;border-radius:10px';box.innerHTML='<button type="button" id="labelScanBtn">📷 Foto, screenshot of tekst toevoegen</button><div id="labelScanPanel" hidden><p class="small">Kies een foto van de voedingstabel. De waarden verschijnen hieronder ter controle.</p><input type="file" accept="image/*" id="labelScanFile"><textarea id="labelScanText" rows="10" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;resize:vertical" placeholder="Herkende tekst of geplakte etikettekst"></textarea><button type="button" id="labelScanParse">Waarden herkennen</button><p class="small" id="labelScanStatus" role="status"></p><label>Basis etiket<select id="labelScanBasis"><option value="g" selected>100 gram</option><option value="ml">100 ml</option><option value="portion">Per portie</option></select></label><div id="labelDensityRow" hidden><label>Gewicht in gram<input id="labelDensity" type="number" min="0.01" step="any" placeholder="Volgens verpakking of meting"></label><button type="button" id="labelEstimateWeight" hidden>Gebruik 100 g voor 100 ml (schatting)</button><p class="small" id="labelWeightNote" role="status"></p></div><div id="labelScanResults"></div><button type="button" id="labelScanApply" disabled>Waarden overnemen en opslaan</button></div>';const microButton=document.getElementById('microSearch');if(microButton){microButton.after(box);}else{edit.prepend(box);}const e=id=>document.getElementById(id);
 const details=document.createElement('details');
 const summary=document.createElement('summary');
 summary.textContent='Herkende tekst bekijken of aanpassen';
@@ -5382,13 +5388,30 @@ function refreshCalculatedPreview(){
   }
  }
 }
-let target=null,seq=0;const status=t=>e('labelScanStatus').textContent=t; e('labelScanBtn').onclick=()=>{e('labelScanPanel').hidden=!e('labelScanPanel').hidden;};e('labelScanBasis').onchange=()=>{e('labelDensityRow').hidden=e('labelScanBasis').value==='g';refreshCalculatedPreview();};function parse(photoValues){target=selected;const t=e('labelScanText').value;const measures=labelMeasures(t);const measure=measures.length===1?measures[0]:null;
-const b=measure?(measure.amount===100?measure.unit:'portion'):/per\s+(?:portie|stuk|serving)\b/i.test(t)?'portion':'g';
-const unitLabel=measure?measure.amount+' '+measure.unit:'portie';
-e('labelScanBasis').options[2].textContent=measure&&measure.amount!==100?'Per '+unitLabel:'Per portie';
+let target=null,seq=0;const status=t=>e('labelScanStatus').textContent=t; e('labelScanBtn').onclick=()=>{e('labelScanPanel').hidden=!e('labelScanPanel').hidden;};e('labelScanBasis').onchange=()=>{
+ const basis=e('labelScanBasis').value;
+ e('labelDensityRow').hidden=basis==='g';
+ e('labelEstimateWeight').hidden=basis!=='ml';
+ e('labelDensity').previousSibling.textContent=basis==='ml'?'Gewicht van 100 ml in gram':'Gewicht van één portie in gram';
+ refreshCalculatedPreview();
+};
+e('labelDensity').oninput=()=>{e('labelWeightNote').textContent='';};
+e('labelEstimateWeight').onclick=()=>{
+ e('labelDensity').value='100';
+ e('labelWeightNote').textContent='Schatting voor een waterachtige drank. Gebruik het echte gewicht als je dat weet.';
+ e('labelScanApply').scrollIntoView({block:'center'});
+};
+function parse(photoValues){target=selected;const t=e('labelScanText').value;const measures=labelMeasures(t);const measure=measures.length===1?measures[0]:null;
+const b=measure?measure.unit:/per\s+(?:portie|stuk|serving)\b/i.test(t)?'portion':'g';
+const unitLabel=b==='portion'?'portie':'100 '+b;
 e('labelScanBasis').value=b;
-e('labelDensity').value=measure?.unit==='g'&&b==='portion'?measure.amount:'';
-e('labelScanBasis').onchange();const root=e('labelScanResults');root.replaceChildren();const values=photoValues||parseLabel(t);for(const k of ['protein','kcal','carbs','sugar','fat','satFat','unsatFat','fiber','salt','sodium',...labelMicroKeys]){const v=values[k];const recognized=Object.prototype.hasOwnProperty.call(values,k);const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0';const check=document.createElement('input');check.type='checkbox';check.style.width='auto';check.checked=recognized;const title=document.createElement('span');title.style.flex='1';title.textContent=(microFields[k] ? microFields[k][0]+' ('+microFields[k][1]+' per '+unitLabel+')' : ({protein:'Eiwit',kcal:'Calorieën',carbs:'Koolhydraten',sugar:'Waarvan suikers',fat:'Vetten',satFat:'Verzadigde vetten',unsatFat:'Onverzadigde vetten',fiber:'Vezels',salt:'Zout',sodium:'Natrium'}[k]||k)+' per '+unitLabel)+(knownNutrient(selected?.[k])?' (bestaand: '+Number(selected[k]).toLocaleString('nl-NL',{maximumFractionDigits:2})+')':'');const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.value=recognized?v:'';input.placeholder='Onbekend';input.style.width='90px';const tag=document.createElement('small');title.append(tag);
+e('labelDensity').value='';
+e('labelWeightNote').textContent='';
+e('labelScanBasis').onchange();
+const root=e('labelScanResults');
+root.replaceChildren();
+const values=valuesPer100(photoValues||parseLabel(t),measure);
+for(const k of ['protein','kcal','carbs','sugar','fat','satFat','unsatFat','fiber','salt','sodium',...labelMicroKeys]){const v=values[k];const recognized=Object.prototype.hasOwnProperty.call(values,k);const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0';const check=document.createElement('input');check.type='checkbox';check.style.width='auto';check.checked=recognized;const title=document.createElement('span');title.style.flex='1';title.textContent=(microFields[k] ? microFields[k][0]+' ('+microFields[k][1]+' per '+unitLabel+')' : ({protein:'Eiwit',kcal:'Calorieën',carbs:'Koolhydraten',sugar:'Waarvan suikers',fat:'Vetten',satFat:'Verzadigde vetten',unsatFat:'Onverzadigde vetten',fiber:'Vezels',salt:'Zout',sodium:'Natrium'}[k]||k)+' per '+unitLabel)+(knownNutrient(selected?.[k])?' (bestaand per 100 g: '+Number(selected[k]).toLocaleString('nl-NL',{maximumFractionDigits:2})+')':'');const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.value=recognized?v:'';input.placeholder='Onbekend';input.style.width='90px';const tag=document.createElement('small');title.append(tag);
 input.addEventListener('input',()=>{
  calculatedInputs.delete(input);
  check.disabled=false;
@@ -5433,7 +5456,10 @@ for(const row of e('labelScanResults').children){
   }
 }
 refreshCalculatedPreview();
-status(Object.keys(values).length+' waarden gevonden. Controleer de waarden en vink uit wat je niet wilt overnemen.'+(uncertain?' Controleer de gele regels extra op decimalen.':''));}catch(err){status('Foto lezen mislukt. Probeer opnieuw online of plak de etikettekst.');}}e('labelScanFile').onchange=()=>scan(e('labelScanFile').files[0]);document.addEventListener('paste',ev=>{if(e('labelScanPanel').hidden||document.getElementById('productPage').hidden)return;const item=[...(ev.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(item){ev.preventDefault();scan(item.getAsFile());}});e('labelScanApply').onclick=()=>{if(!target||target!==selected){status('Product gewijzigd. Herken de waarden opnieuw.');return;}const basis=e('labelScanBasis').value,d=Number(e('labelDensity').value);if(!basis||(basis!=='g'&&(!Number.isFinite(d)||d<=0))){status('Vul het gewicht van 100 ml of één portie in gram in.');return;}const patch={};for(const row of e('labelScanResults').children){const [check,input]=row.querySelectorAll('input');if(check.checked&&input.value!==''&&Number.isFinite(+input.value)&&+input.value>=0)patch[row.dataset.key]=Number((+input.value*(basis==='g'?1:100/d)).toPrecision(8));}if(!Object.keys(patch).length){status('Geen waarden geselecteerd.');return;}const previous=derivedNutritionState.get(selected)||{};
+status((measure&&measure.amount!==100?'Omgerekend naar per 100 '+measure.unit+'. ':'')+Object.keys(values).length+' waarden gevonden. Controleer de waarden en vink uit wat je niet wilt overnemen.'+(uncertain?' Controleer de gele regels extra op decimalen.':''));}catch(err){status('Foto lezen mislukt. Probeer opnieuw online of plak de etikettekst.');}}e('labelScanFile').onchange=()=>scan(e('labelScanFile').files[0]);document.addEventListener('paste',ev=>{if(e('labelScanPanel').hidden||document.getElementById('productPage').hidden)return;const item=[...(ev.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(item){ev.preventDefault();scan(item.getAsFile());}});e('labelScanApply').onclick=()=>{if(!target||target!==selected){status('Product gewijzigd. Herken de waarden opnieuw.');return;}const basis=e('labelScanBasis').value,d=Number(e('labelDensity').value);if(!basis||(basis!=='g'&&(!Number.isFinite(d)||d<=0))){const message=basis==='ml'?'Vul het gewicht van 100 ml in of kies de schatting.':'Vul het gewicht van één portie in gram in.';
+e('labelWeightNote').textContent=message;
+e('labelDensityRow').scrollIntoView({block:'center'});
+return;}const patch={};for(const row of e('labelScanResults').children){const [check,input]=row.querySelectorAll('input');if(check.checked&&input.value!==''&&Number.isFinite(+input.value)&&+input.value>=0)patch[row.dataset.key]=Number((+input.value*(basis==='g'?1:100/d)).toPrecision(8));}if(!Object.keys(patch).length){status('Geen waarden geselecteerd.');return;}const previous=derivedNutritionState.get(selected)||{};
 const direct={...selected,...patch};
 for(const [key,value] of Object.entries(previous)){
  if(!Object.hasOwn(patch,key)&&direct[key]===value)delete direct[key];
