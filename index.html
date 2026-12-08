@@ -5180,3 +5180,44 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 
 <style>#microSearch + div{margin:8px 0!important}#labelScanBtn{width:100%;min-height:44px}#labelScanPanel textarea{min-height:150px}#labelScanPanel[hidden]{display:none!important}</style>
+
+<style id="combinedPortion20261208">
+#calculator .combinedPortion{border:1px solid #d5e7dc;border-radius:11px;padding:8px;margin:8px 0;background:#f7faf8}
+#calculator .combinedPortion .portionHeading{margin:0 0 5px}
+#calculator .combinedPortion #pieceBox:not([hidden]){display:flex;align-items:center;gap:8px;margin:5px 0}
+#calculator .combinedPortion #pieceBox label{flex:1;margin:0;font-size:12px}
+#calculator .combinedPortion #pieceWeight{width:95px;min-width:0;margin:0;padding:7px}
+#calculator .combinedPortion #piecePreview{margin:3px 0;font-size:11px}
+#calculator .combinedPortion .productNutrientTiles{margin:5px 0 0!important}
+#calculator .combinedPortion .nutrientPrimary{min-height:0!important;padding:7px!important}
+#calculator .combinedPortion .nutrientSecondary{min-height:0!important;padding:5px!important}
+</style>
+<script id="combinedPortionLogic20261208">
+(function(){function init(){const c=document.getElementById('calculator');const h=c?.querySelector('.portionHeading'),t=c?.querySelector('.productNutrientTiles');if(!h||!t||c.querySelector('.combinedPortion'))return;const b=document.createElement('div');b.className='combinedPortion';h.before(b);b.append(h);for(const id of ['pieceBox','piecePreview']){const el=document.getElementById(id);if(el)b.append(el);}b.append(t);const summary=c.querySelector('.compactProductExtras>summary');if(summary)summary.textContent='Broninformatie';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>
+
+<style id="productLayoutV3">
+#calculator .productEditFold{border:1px solid #d5e7dc;border-radius:10px;padding:8px;margin:6px 0;background:#f7faf8}
+#calculator .productEditFold>summary{font-weight:700;cursor:pointer;padding:5px 0;color:#12533e}
+#calculator .productEditFold .nutritionEdit{border:0;padding:0;background:transparent;margin:6px 0!important}
+#calculator .productEditFold .nutritionEdit>strong,#calculator .productEditFold .nutritionEdit>strong+p{display:none}
+#calculator .productEditFold:not([open])>.nutritionEdit{display:none!important}
+#calculator .compactQuantityRow #pieceBox{min-width:0}
+#calculator #ownProductPhoto:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
+#calculator #ownProductPhotoPreview img{max-height:48px;max-width:48px;object-fit:contain}
+#calculator .combinedPortion{margin:6px 0!important}
+#calculator .compactProductExtras{margin:4px 0!important}
+#calculator #labelScanBtn{margin:4px 0;width:100%}
+#calculator .productEditFold input{min-width:0}
+</style>
+<script id="productLayoutV3Logic">
+(function(){function init(){const c=document.getElementById('calculator'),edit=c?.querySelector('.nutritionEdit'),tiles=c?.querySelector('.productNutrientTiles');if(!edit||!tiles||c.querySelector('.productEditFold'))return;
+const portion=c.querySelector('.combinedPortion')||tiles;const fold=document.createElement('details');fold.className='productEditFold';const title=document.createElement('summary');title.textContent='Voedingswaarden aanpassen · per 100 g';fold.append(title);portion.after(fold);fold.append(edit);
+const scan=document.getElementById('labelScanBtn')?.parentElement;if(scan)fold.before(scan);
+const micro=document.getElementById('microSearch')?.closest('details');if(micro){fold.after(micro);micro.open=false;}
+const piece=document.getElementById('pieceBox'),q=c.querySelector('.compactQuantityRow');if(piece&&q){const left=c.querySelector('.leftoverGramsBox');if(left)left.before(piece);else q.after(piece);piece.querySelector('label').textContent='Gewicht per stuk (g)';piece.style.margin='4px 0';}
+const extras=c.querySelector('.compactProductExtras');if(extras){extras.open=false;extras.querySelector('summary').textContent='Broninformatie';}
+const more=edit.querySelector('.moreNutritionFields');if(more)more.open=false;
+const chosen=document.getElementById('chosen');if(chosen)new MutationObserver(()=>{fold.open=false;if(more)more.open=false;if(micro)micro.open=false;}).observe(chosen,{childList:true,subtree:true});
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>
