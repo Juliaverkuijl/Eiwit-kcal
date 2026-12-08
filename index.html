@@ -5234,8 +5234,8 @@ function init(){setup('dashboard');setup('product');}if(document.readyState==='l
 (function(){
 const labelMicroKeys=microKeys.filter(key=>!aminoAcids.has(key));
 function labelMeasures(text){
- return [...text.matchAll(/\bper\s+(\d+(?:[.,]\d+)?)\s*(?:(?:soort|[|:])\s+){0,2}(milliliter|ml|gram|g)\b/gi)]
-  .map(([,number,unit])=>({amount:Number(number.replace(',','.')),unit:/^m/i.test(unit)?'ml':'g'}))
+ return [...text.matchAll(/\bper\s+(\d+(?:[.,]\d+)?)[.,]?\s*(?:(?:soort|[|:])\s+){0,2}(milliliter|uiliter|ml|gram|g)\b/gi)]
+  .map(([,number,unit])=>({amount:Number(number.replace(',','.')),unit:/^(?:m|uiliter)/i.test(unit)?'ml':'g'}))
   .filter(measure=>measure.amount>0);
 }
 function valuesPer100(values, measure){
@@ -5258,9 +5258,9 @@ function checkedEnergy(values,text){
 function parseLabel(text){text=text.replace(/(\d)\s*([,.])\s*(\d)/g,"$1$2$3");const out={};
 const energy = text.match(/(?:^|\n)\s*(?:energie\b[^\n]*\n[^\n]*?|energie\b[^\n]*?|\(?)((?<![\d.,])\d+(?:[.,]\d+)?)\s*kcal\b/i);
 if(energy)out.kcal=Number(energy[1].replace(',','.'));
-const patterns={protein:'eiwit(?:ten)?',kcal:'energie|calorie[eë]n|kcal',carbs:'koolhydraten',sugar:'(?:waarvan\\s+)?suikers',fat:'(?:totaal\\s+)?vet(?:ten)?',satFat:'(?:waarvan\\s+)?verzadigd(?:e)?(?:\\s+vet(?:ten)?)?',unsatFat:'onverzadigd(?:e)?(?:\\s+vet(?:ten)?)?',fiber:'(?:voedings\\s*)?vezel(?:s)?|dietary fibre|dietary fiber',salt:'zout',sodium:'natrium'};for(const k of labelMicroKeys){const [name]=microFields[k];patterns[k]=(/^(B\d+|[CDEK])$/.test(name)?'(?:vitamine\\s*)?'+name:name)+(k==='folate'?'|foliumzuur|vitamine B9':k==='biotin'?'|vitamine B7|vitamine B8':k==='vitaminB1'?'|thiamine':k==='vitaminB2'?'|riboflavine':k==='vitaminB3'?'|niacine':k==='vitaminB5'?'|pantotheenzuur':'');}const units={g:1,mg:.001,'µg':.000001,'μg':.000001,mcg:.000001,ug:.000001};for(const line of text.split(/\n|;/)){for(const [k,p] of Object.entries(patterns)){const prefix=line.match(new RegExp('^\\s*(?:[-•*]\\s*)?(?:'+p+')\\b','i'));if(!prefix)continue;const rest=line.slice(prefix[0].length).replace(/\(?\s*(?:mg|µg|μg|mcg|ug|g)\s*\/\s*100\s*g\s*\)?/gi,'');const m=rest.match(k==='kcal'?/(\d+(?:[.,]\d+)?)\s*kcal\b/i:/(\d+(?:[.,]\d+)?)\s*(µg|μg|mcg|ug|mg|g)\b/i);if(!m||/[<≤>≥]/.test(rest)||/\d\s*[-–]\s*\d/.test(rest))continue;let v=Number(m[1].replace(',','.'));if(k!=='kcal')v*=units[m[2].toLowerCase()]/units[microFields[k]?.[1]||'g'];if(Number.isFinite(v)&&v>=0)out[k]=Number(v.toPrecision(8));}}return out;}
+const patterns={protein:'eiwit(?:ten)?',kcal:'energie|calorie[eë]n|kcal',carbs:'koolhydraten',sugar:'(?:waarvan\\s+)?suikers',fat:'(?:totaal\\s+)?vet(?:ten)?',satFat:'(?:waarvan\\s+)?verzadigd(?:e)?(?:\\s+vet(?:ten)?)?',unsatFat:'(?:waarvan\\s+)?onverzadigd(?:e)?(?:\\s+vet(?:ten)?)?',fiber:'(?:voedings\\s*)?vezel(?:s)?|dietary fibre|dietary fiber',salt:'zout',sodium:'natrium'};for(const k of labelMicroKeys){const [name]=microFields[k];patterns[k]=(/^(B\d+|[CDEK])$/.test(name)?'(?:vitamine\\s*)?'+name:name)+(k==='folate'?'|foliumzuur|vitamine B9':k==='biotin'?'|vitamine B7|vitamine B8':k==='vitaminB1'?'|thiamine':k==='vitaminB2'?'|riboflavine':k==='vitaminB3'?'|niacine':k==='vitaminB5'?'|pantotheenzuur':'');}const units={g:1,mg:.001,'µg':.000001,'μg':.000001,mcg:.000001,ug:.000001};for(const line of text.split(/\n|;/)){for(const [k,p] of Object.entries(patterns)){const prefix=line.match(new RegExp('^\\s*(?:[-•*]\\s*)?(?:'+p+')\\b','i'));if(!prefix)continue;const rest=line.slice(prefix[0].length).replace(/\(?\s*(?:mg|µg|μg|mcg|ug|g)\s*\/\s*100\s*g\s*\)?/gi,'');const m=rest.match(k==='kcal'?/(\d+(?:[.,]\d+)?)\s*kcal\b/i:/(\d+(?:[.,]\d+)?)\s*(µg|μg|mcg|ug|mg|g)\b/i);if(!m||/[<≤>≥]/.test(rest)||/\d\s*[-–]\s*\d/.test(rest))continue;let v=Number(m[1].replace(',','.'));if(k!=='kcal')v*=units[m[2].toLowerCase()]/units[microFields[k]?.[1]||'g'];if(Number.isFinite(v)&&v>=0)out[k]=Number(v.toPrecision(8));}}return out;}
 
-const tableRow = /^\s*(vet(?:ten)?|waarvan\s+verzadigd(?:e?\s+vet(?:ten)?)?|koolhydraten|waarvan\s+suikers|eiwit(?:ten)?|zout|(?:voedings)?vezels?)\s+((?:\d[\d.,\s]*)(?:¢\s*g?|g)?)\s*$/i;
+const tableRow = /^\s*(vet(?:ten)?|waarvan\s+verzadigd(?:e?\s+vet(?:ten)?)?|waarvan\s+onverzadigd(?:e?\s+vet(?:ten)?)?|koolhydraten|(?:waarvan\s+)?suikers|eiwit(?:ten)?|zout|(?:voedings)?vezels?)\s+((?:\d[\d.,\s]*)(?:¢\s*g?|g)?)\s*$/i;
 
 function findGramColumn(canvas, first, last) {
   if (/^[g¢]$/i.test(last.text)) return last.x;
@@ -5311,38 +5311,46 @@ async function rereadTableNumbers(worker, canvas, result) {
     const first = words.find(word=>/^\d/.test(word.text));
     if (!first || first.x<canvas.width*.5) return null;
     const last = words.at(-1);
-    const unitX = findGramColumn(canvas,first,last);
-    return unitX === null ? null : {first,match,unitX};
+    return {first,last,match,unitX:findGramColumn(canvas,first,last)};
   }).filter(Boolean);
-  if (cells.length < 3) return null;
-  const positions = cells.map(cell=>cell.unitX).sort((a,b)=>a-b);
+  const positions = cells.filter(cell=>/^[g¢]$/i.test(cell.last.text))
+    .map(cell=>cell.unitX).sort((a,b)=>a-b);
+  if (positions.length<3) return null;
   const unitX = positions[Math.floor(positions.length/2)];
-  if (positions.some(x=>Math.abs(x-unitX)>canvas.width*.02)) return null;
+  const tolerance=canvas.width*.02;
+  if (positions.some(x=>Math.abs(x-unitX)>tolerance)) return null;
+  const alignedCells=cells.filter(({first,last})=>first.x<unitX&&
+    last.x+last.width>=unitX&&last.x+last.width<=unitX+last.height+tolerance);
 
   await worker.setParameters({tessedit_pageseg_mode:7,tessedit_char_whitelist:'0123456789.,'});
   const values = {};
   try {
-    for (const {first,match,unitX} of cells) {
+    for (const {first,match} of alignedCells) {
       const digitsHeight = first.height;
       const x = Math.max(0, first.x-Math.round(digitsHeight*.28));
       const y = Math.max(0, first.y-Math.round(digitsHeight*.35));
       const width = Math.round(unitX-x-digitsHeight*.12);
       const height = Math.min(canvas.height-y, Math.round(digitsHeight*1.72));
       if (width <= 0 || height <= 0) continue;
-      const cell = document.createElement('canvas');
-      const scale = Math.max(1, 150/digitsHeight);
-      cell.width = Math.ceil(width*scale);
-      cell.height = Math.ceil(height*scale);
-      const context = cell.getContext('2d');
-      context.fillStyle = 'white';
-      context.fillRect(0,0,cell.width,cell.height);
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(canvas,x,y,width,height,0,0,cell.width,cell.height);
-      const read = (await worker.recognize(cell)).data.text.replace(/\s/g,'');
-      if (!/^\d+(?:[.,]\d+)?$/.test(read) || Number(read.replace(',','.'))>measures[0].amount) continue;
-      const original = match[2].replace(/\s/g,'').replace(/[g¢]+$/i,'');
-      const digits = read.replace(/\D/g,'');
-      if (original.replace(/\D/g,'') !== digits && original.replace(/\D/g,'') !== digits+'9') continue;
+      const cell=document.createElement('canvas');
+      const original=match[2].replace(/\s/g,'').replace(/[g¢]+$/i,'');
+      const originalDigits=original.replace(/\D/g,'');
+      async function readNumber(scale){
+        cell.width=Math.ceil(width*scale);
+        cell.height=Math.ceil(height*scale);
+        const context=cell.getContext('2d');
+        context.fillStyle='white';
+        context.fillRect(0,0,cell.width,cell.height);
+        context.imageSmoothingQuality='high';
+        context.drawImage(canvas,x,y,width,height,0,0,cell.width,cell.height);
+        const read=(await worker.recognize(cell)).data.text.replace(/\s/g,'');
+        if(!/^\d+(?:[.,]\d+)?$/.test(read)||Number(read.replace(',','.'))>measures[0].amount)return '';
+        const digits=read.replace(/\D/g,'');
+        // The gram symbol can be read as a trailing digit in the full image.
+        return [digits,digits+'2',digits+'9'].includes(originalDigits)?read:'';
+      }
+      const read=await readNumber(Math.max(1,150/digitsHeight))||await readNumber(1);
+      if(!read)continue;
       // Preserve a decimal point already present when the second reading drops it.
       if (/[.,]/.test(original) && !/[.,]/.test(read)) continue;
       Object.assign(values,parseLabel(match[1]+' '+read+' g'));
