@@ -3263,44 +3263,71 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 
 <style id="pullRefreshStyles">
+html{overscroll-behavior-y:none}
 #pullRefreshIndicator{position:fixed;z-index:99999;top:env(safe-area-inset-top,0px);left:50%;transform:translate(-50%,-115%);background:#e5f8ec;color:#07593a;border:1px solid #b5dec7;border-radius:0 0 16px 16px;padding:9px 16px;font-size:13px;font-weight:750;box-shadow:0 4px 15px #0002;pointer-events:none;opacity:0;transition:transform .18s ease,opacity .18s ease;white-space:nowrap}
 #pullRefreshIndicator.visible{opacity:1;transform:translate(-50%,0)}
 </style>
 <script id="pullRefreshLogic">
 (()=>{
- let startY=0,startX=0,tracking=false,triggered=false,refreshing=false,hideTimer;
- const indicator=document.createElement('div');indicator.id='pullRefreshIndicator';indicator.setAttribute('role','status');indicator.setAttribute('aria-live','polite');indicator.textContent='↓ Trek om te verversen';
- const ready=()=>document.body.appendChild(indicator);
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
- function scrollAtTop(){return window.scrollY<=2&&document.scrollingElement?.scrollTop<=2}
- function message(t,show=true){clearTimeout(hideTimer);indicator.textContent=t;indicator.classList.toggle('visible',show)}
- document.addEventListener('touchstart',e=>{
-  if(refreshing||e.touches.length!==1||!scrollAtTop())return;
-  const target=e.target;
-  if(target.closest('input,textarea,select,[contenteditable="true"],dialog'))return;
-  tracking=true;triggered=false;startY=e.touches[0].clientY;startX=e.touches[0].clientX;
+ const threshold=85;
+ let gesture=null, refreshing=false;
+ const indicator=document.createElement('div');
+ indicator.id='pullRefreshIndicator';
+ indicator.setAttribute('role','status');
+ document.body.appendChild(indicator);
+
+ function showMessage(message){
+  if(indicator.textContent!==message)indicator.textContent=message;
+  indicator.classList.toggle('visible',Boolean(message));
+ }
+ function cancel(){
+  gesture=null;
+  if(!refreshing)showMessage('');
+ }
+ function atTop(){
+  return (document.scrollingElement?.scrollTop ?? window.scrollY)<=2;
+ }
+ function canStart(target){
+  if(target.closest('input,textarea,select,button,[contenteditable="true"],dialog,nav'))return false;
+  for(let parent=target;parent&&parent!==document.body;parent=parent.parentElement){
+   if(parent.scrollHeight>parent.clientHeight+2&&/auto|scroll/.test(getComputedStyle(parent).overflowY))return false;
+  }
+  return true;
+ }
+
+ document.addEventListener('touchstart',event=>{
+  if(refreshing)return;
+  cancel();
+  if(event.touches.length!==1||!atTop()||!canStart(event.target))return;
+  const {identifier,clientX,clientY}=event.touches[0];
+  gesture={identifier,clientX,clientY,distance:0};
  },{passive:true});
- document.addEventListener('touchmove',e=>{
-  if(!tracking||e.touches.length!==1)return;
-  const dy=e.touches[0].clientY-startY,dx=Math.abs(e.touches[0].clientX-startX);
-  if(dx>dy||!scrollAtTop()||dy<0){tracking=false;message('',false);return}
-  if(dy>24){triggered=dy>=85;message(triggered?'↻ Laat los om te verversen':'↓ Trek om te verversen')}
- },{passive:true});
- document.addEventListener('touchcancel',()=>{tracking=false;triggered=false;message('',false)},{passive:true});
- document.addEventListener('touchend',async()=>{
-  if(!tracking)return;tracking=false;
-  if(!triggered){message('',false);return}triggered=false;
-  if(refreshing)return;refreshing=true;
-  if(!navigator.onLine){message('Offline · gegevens blijven bewaard');hideTimer=setTimeout(()=>message('',false),1800);refreshing=false;return}
-  message('↻ Gegevens verversen…');
-  try{
-   const jobs=[];
-   if(typeof window.juliaRefreshDiary==='function')jobs.push(window.juliaRefreshDiary());
-   if(typeof window.juliaRefreshShared==='function')jobs.push(window.juliaRefreshShared());
-   await Promise.all(jobs);
-   message('✓ Gegevens bijgewerkt');
-  }catch(e){message('Verbinding controleren · probeer opnieuw')}
-  finally{refreshing=false;hideTimer=setTimeout(()=>message('',false),1400)}
+ document.addEventListener('touchmove',event=>{
+  if(!gesture)return;
+  const touch=event.touches[0];
+  if(event.touches.length!==1||touch.identifier!==gesture.identifier){cancel();return;}
+  const distance=touch.clientY-gesture.clientY;
+  const sideways=Math.abs(touch.clientX-gesture.clientX);
+  if(distance<0||sideways>Math.max(14,distance)||!atTop()){cancel();return;}
+  gesture.distance=distance;
+  if(distance<16){showMessage('');return;}
+  if(event.cancelable)event.preventDefault();
+  showMessage(distance>=threshold?'Laat los om te verversen':'Trek omlaag om te verversen');
+ },{passive:false});
+ document.addEventListener('touchcancel',cancel,{passive:true});
+ document.addEventListener('touchend',event=>{
+  if(!gesture)return;
+  const touch=[...event.changedTouches].find(item=>item.identifier===gesture.identifier);
+  if(!touch||touch.clientY-gesture.clientY<threshold||gesture.distance<threshold||!atTop()){cancel();return;}
+  gesture=null;
+  if(!navigator.onLine){
+   showMessage('Offline · verversen kan zodra je online bent');
+   setTimeout(()=>{if(!gesture&&!refreshing)showMessage('');},1800);
+   return;
+  }
+  refreshing=true;
+  showMessage('App wordt ververst…');
+  setTimeout(()=>window.location.reload(),120);
  },{passive:true});
 })();
 </script>
