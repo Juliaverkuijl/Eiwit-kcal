@@ -1249,7 +1249,28 @@ function refreshPerPieceSummary(){
  card.replaceChildren(heading,values,note);
 }
 function grams(){return $('mode').value==='pieces'?Number($('amount').value)*Number($('pieceWeight').value):Number($('amount').value)}function updateProductRemaining(){}
-function calc(){$('calculator').hidden=!selected;const quick=$('quickGrams');if(quick&&document.activeElement!==quick){const value=isCracotteNaturel(selected)&&$('mode').value==='pieces'?Number($('amount').value):grams();if(Number.isFinite(value))quick.value=String(Math.round(value*100)/100);}
+const derivedNutritionState=new WeakMap();
+function deriveNutrition(p){
+ if(!p)return;
+ const previous=derivedNutritionState.get(p)||{};
+ for(const [k,v] of Object.entries(previous))if(p[k]===v)p[k]=null;
+ const result={};
+ function fill(k,v){if(!knownNutrient(p[k])&&Number.isFinite(v)&&v>=0&&v<=100){p[k]=Number(v.toFixed(6));result[k]=p[k];}}
+ if(knownNutrient(p.fat)){
+  if(knownNutrient(p.satFat)&&!knownNutrient(p.unsatFat))fill('unsatFat',Number(p.fat)-Number(p.satFat));
+  else if(knownNutrient(p.unsatFat)&&!knownNutrient(p.satFat))fill('satFat',Number(p.fat)-Number(p.unsatFat));
+ }
+ if(knownNutrient(p.salt))fill('sodium',Number(p.salt)/2.5);
+ if(knownNutrient(p.sodium))fill('salt',Number(p.sodium)*2.5);
+ derivedNutritionState.set(p,result);
+ for(const k of ['satFat','unsatFat','salt','sodium']){
+  const el=document.getElementById(extraInputIds[k]);if(!el)continue;
+  if(k in result||k in previous){el.value=knownNutrient(p[k])?String(p[k]):'';}
+  const label=document.querySelector('label[for="'+el.id+'"]')||el.parentElement.querySelector('label');
+  if(label){let tag=label.querySelector('.derivedNutritionTag');if(k in result){if(!tag){tag=document.createElement('small');tag.className='derivedNutritionTag';label.append(tag);}tag.textContent=k==='satFat'||k==='unsatFat'?' · Schatting':' · Berekend';}else if(tag)tag.remove();}
+ }
+}
+function calc(){$('calculator').hidden=!selected;deriveNutrition(selected);const quick=$('quickGrams');if(quick&&document.activeElement!==quick){const value=isCracotteNaturel(selected)&&$('mode').value==='pieces'?Number($('amount').value):grams();if(Number.isFinite(value))quick.value=String(Math.round(value*100)/100);}
 if(quick){
  const perPiece=isCracotteNaturel(selected)&&$('mode').value==='pieces';
  const box=quick.closest('.quickGramsBox');
@@ -1311,7 +1332,7 @@ function persistMatchedNutrients(p,source){
  refreshSelectedNutritionBasis();showSelectedNutrientInputs();calc();
 }
 function showSelectedNutrientInputs(){if(!selected)return;for(const [k,id] of Object.entries(extraInputIds))$(id).value=knownNutrient(selected[k])?(k==='protein'?Number(selected[k]).toFixed(1):k==='kcal'?Number(selected[k]).toFixed(0):String(Number(Number(selected[k]).toFixed(6)))):'';}
-for(const [field,id] of Object.entries(extraInputIds))$(id).addEventListener('input',()=>{if(!selected)return;const raw=$(id).value.trim();if(raw!==''&&(!Number.isFinite(Number(raw))||Number(raw)<0))return;selected[field]=raw===''?null:Number(raw);if(editingTodayEntryId){refreshSelectedNutritionBasis();calc();return;}const productKey=productId(selected);nutrientOverrides[productKey]={...(nutrientOverrides[productKey]||{}),[field]:selected[field]};localStorage.setItem(nutrientProductKey,JSON.stringify(nutrientOverrides));$('nutrientLookupStatus').textContent='Waarden aangepast. Controleer de verpakking.';refreshSelectedNutritionBasis();calc();});
+for(const [field,id] of Object.entries(extraInputIds))$(id).addEventListener('input',()=>{if(!selected)return;const raw=$(id).value.trim();if(raw!==''&&(!Number.isFinite(Number(raw))||Number(raw)<0))return;if(derivedNutritionState.has(selected))delete derivedNutritionState.get(selected)[field];selected[field]=raw===''?null:Number(raw);if(editingTodayEntryId){refreshSelectedNutritionBasis();calc();return;}const productKey=productId(selected);nutrientOverrides[productKey]={...(nutrientOverrides[productKey]||{}),[field]:selected[field]};localStorage.setItem(nutrientProductKey,JSON.stringify(nutrientOverrides));$('nutrientLookupStatus').textContent='Waarden aangepast. Controleer de verpakking.';refreshSelectedNutritionBasis();calc();});
 function nutrientName(v){return String(v||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&(?:#0*39|apos);/gi,"'").replace(/[^a-z0-9]+/g,' ').trim();}
 function fillFromNutrientMatch(p,match){
  if(selected!==p)return;
