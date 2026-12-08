@@ -1250,18 +1250,23 @@ function refreshPerPieceSummary(){
 }
 function grams(){return $('mode').value==='pieces'?Number($('amount').value)*Number($('pieceWeight').value):Number($('amount').value)}function updateProductRemaining(){}
 const derivedNutritionState=new WeakMap();
+function calculatedNutrition(p, max=100){
+ const result={};
+ function fill(k,v){if(!knownNutrient(p[k])&&Number.isFinite(v)&&v>=0&&v<=max)result[k]=Number(v.toFixed(6));}
+ if(knownNutrient(p.fat)){
+  if(knownNutrient(p.satFat))fill('unsatFat',Number(p.fat)-Number(p.satFat));
+  if(knownNutrient(p.unsatFat))fill('satFat',Number(p.fat)-Number(p.unsatFat));
+ }
+ if(knownNutrient(p.salt))fill('sodium',Number(p.salt)/2.5);
+ if(knownNutrient(p.sodium))fill('salt',Number(p.sodium)*2.5);
+ return result;
+}
 function deriveNutrition(p){
  if(!p)return;
  const previous=derivedNutritionState.get(p)||{};
  for(const [k,v] of Object.entries(previous))if(p[k]===v)p[k]=null;
- const result={};
- function fill(k,v){if(!knownNutrient(p[k])&&Number.isFinite(v)&&v>=0&&v<=100){p[k]=Number(v.toFixed(6));result[k]=p[k];}}
- if(knownNutrient(p.fat)){
-  if(knownNutrient(p.satFat)&&!knownNutrient(p.unsatFat))fill('unsatFat',Number(p.fat)-Number(p.satFat));
-  else if(knownNutrient(p.unsatFat)&&!knownNutrient(p.satFat))fill('satFat',Number(p.fat)-Number(p.unsatFat));
- }
- if(knownNutrient(p.salt))fill('sodium',Number(p.salt)/2.5);
- if(knownNutrient(p.sodium))fill('salt',Number(p.sodium)*2.5);
+ const result=calculatedNutrition(p);
+ Object.assign(p,result);
  derivedNutritionState.set(p,result);
  for(const k of ['satFat','unsatFat','salt','sodium']){
   const el=document.getElementById(extraInputIds[k]);if(!el)continue;
@@ -5299,7 +5304,43 @@ summary.textContent='Herkende tekst bekijken of aanpassen';
 details.append(summary);
 e('labelScanApply').after(details);
 details.append(e('labelScanText'),e('labelScanParse'));
-let target=null,seq=0,photoReview=false;const status=t=>e('labelScanStatus').textContent=t; e('labelScanBtn').onclick=()=>{e('labelScanPanel').hidden=!e('labelScanPanel').hidden;};e('labelScanBasis').onchange=()=>e('labelDensityRow').hidden=e('labelScanBasis').value==='g';function parse(photoValues){target=selected;const t=e('labelScanText').value;const b=/100(?:[.,]0+)?\s*(?:milli\s*liter|ml)\b/i.test(t)?'ml':/100(?:[.,]0+)?\s*(?:soort\s+)?(?:gram|g)\b/i.test(t)?'g':/per\s+(?:portie|stuk|serving)\b/i.test(t)?'portion':'g';e('labelScanBasis').value=b;e('labelScanBasis').onchange();const root=e('labelScanResults');root.replaceChildren();const values=photoValues||parseLabel(t);for(const k of [...Object.keys(extraInputIds),...microKeys]){const v=values[k];const recognized=Object.prototype.hasOwnProperty.call(values,k);const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0';const check=document.createElement('input');check.type='checkbox';check.style.width='auto';check.checked=recognized&&!photoReview;const title=document.createElement('span');title.style.flex='1';title.textContent=(microFields[k] ? microFields[k][0]+' ('+microFields[k][1]+'/100 g)' : ({protein:'Eiwit',kcal:'Calorieën',carbs:'Koolhydraten',sugar:'Waarvan suikers',fat:'Vetten',satFat:'Verzadigde vetten',unsatFat:'Onverzadigde vetten',fiber:'Vezels',salt:'Zout',sodium:'Natrium'}[k]||k)+' /100 g')+(knownNutrient(selected?.[k])?' (bestaand: '+Number(selected[k]).toLocaleString('nl-NL',{maximumFractionDigits:2})+')':'');const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.value=recognized?v:'';input.placeholder='Onbekend';input.style.width='90px';input.addEventListener('input',()=>{check.checked=input.value!=='';});row.dataset.key=k;row.append(check,title,input);root.append(row);}e('labelScanApply').disabled=!target;status(Object.keys(values).length+' waarden herkend. Niet-herkende waarden blijven leeg. Vul ze eventueel handmatig in. Controleer de geselecteerde waarden.');}e('labelScanParse').onclick=()=>{parse();};async function scan(file){if(!file||!selected)return;const p=selected,n=++seq;e('labelScanApply').disabled=true;e('labelScanResults').replaceChildren();
+const calculatedInputs=new WeakSet();
+function refreshCalculatedPreview(){
+ const rows=[...e('labelScanResults').children];
+ const entered={};
+ for(const row of rows){
+  const [,input]=row.querySelectorAll('input');
+  if(!calculatedInputs.has(input)&&input.value!==''&&input.validity.valid)entered[row.dataset.key]=Number(input.value);
+ }
+ const derived=calculatedNutrition(entered,e('labelScanBasis').value==='g'?100:Infinity);
+ for(const row of rows){
+  const key=row.dataset.key;
+  const [check,input]=row.querySelectorAll('input');
+  const generated=calculatedInputs.has(input);
+  const canFill=generated||input.value==='';
+  const tag=row.querySelector('small');
+  if(canFill&&Object.hasOwn(derived,key)){
+   calculatedInputs.add(input);
+   input.value=derived[key];
+   check.checked=false;
+   check.disabled=true;
+   tag.textContent=key==='satFat'||key==='unsatFat'?' · Schatting':' · Berekend';
+  }else if(generated){
+   calculatedInputs.delete(input);
+   input.value='';
+   check.disabled=false;
+   tag.textContent='';
+  }
+ }
+}
+let target=null,seq=0,photoReview=false;const status=t=>e('labelScanStatus').textContent=t; e('labelScanBtn').onclick=()=>{e('labelScanPanel').hidden=!e('labelScanPanel').hidden;};e('labelScanBasis').onchange=()=>{e('labelDensityRow').hidden=e('labelScanBasis').value==='g';refreshCalculatedPreview();};function parse(photoValues){target=selected;const t=e('labelScanText').value;const b=/100(?:[.,]0+)?\s*(?:milli\s*liter|ml)\b/i.test(t)?'ml':/100(?:[.,]0+)?\s*(?:soort\s+)?(?:gram|g)\b/i.test(t)?'g':/per\s+(?:portie|stuk|serving)\b/i.test(t)?'portion':'g';e('labelScanBasis').value=b;e('labelScanBasis').onchange();const root=e('labelScanResults');root.replaceChildren();const values=photoValues||parseLabel(t);for(const k of [...Object.keys(extraInputIds),...microKeys]){const v=values[k];const recognized=Object.prototype.hasOwnProperty.call(values,k);const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0';const check=document.createElement('input');check.type='checkbox';check.style.width='auto';check.checked=recognized&&!photoReview;const title=document.createElement('span');title.style.flex='1';title.textContent=(microFields[k] ? microFields[k][0]+' ('+microFields[k][1]+'/100 g)' : ({protein:'Eiwit',kcal:'Calorieën',carbs:'Koolhydraten',sugar:'Waarvan suikers',fat:'Vetten',satFat:'Verzadigde vetten',unsatFat:'Onverzadigde vetten',fiber:'Vezels',salt:'Zout',sodium:'Natrium'}[k]||k)+' /100 g')+(knownNutrient(selected?.[k])?' (bestaand: '+Number(selected[k]).toLocaleString('nl-NL',{maximumFractionDigits:2})+')':'');const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.value=recognized?v:'';input.placeholder='Onbekend';input.style.width='90px';const tag=document.createElement('small');title.append(tag);
+input.addEventListener('input',()=>{
+ calculatedInputs.delete(input);
+ check.disabled=false;
+ tag.textContent='';
+ check.checked=input.value!=='';
+ refreshCalculatedPreview();
+});row.dataset.key=k;row.append(check,title,input);root.append(row);}refreshCalculatedPreview();e('labelScanApply').disabled=!target;status(Object.keys(values).length+' waarden herkend. Niet-herkende waarden blijven leeg. Vul ze eventueel handmatig in. Controleer de geselecteerde waarden.');}e('labelScanParse').onclick=()=>{parse();};async function scan(file){if(!file||!selected)return;const p=selected,n=++seq;e('labelScanApply').disabled=true;e('labelScanResults').replaceChildren();
 e('labelScanText').value='';
 e('labelScanBasis').value='g';
 details.open=false;
@@ -5327,7 +5368,8 @@ for(const row of e('labelScanResults').children){
     row.title='Vergelijk deze waarde met de foto';
   }
 }
-status(Object.keys(values).length+' waarden gevonden. Vergelijk met de foto en vink aan wat klopt.'+(uncertain?' Controleer de gele regels extra op decimalen.':''));}catch(err){status('Foto lezen mislukt. Probeer opnieuw online of plak de etikettekst.');}}e('labelScanFile').onchange=()=>scan(e('labelScanFile').files[0]);document.addEventListener('paste',ev=>{if(e('labelScanPanel').hidden||document.getElementById('productPage').hidden)return;const item=[...(ev.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(item){ev.preventDefault();scan(item.getAsFile());}});e('labelScanApply').onclick=()=>{if(!target||target!==selected){status('Product gewijzigd. Herken de waarden opnieuw.');return;}const basis=e('labelScanBasis').value,d=Number(e('labelDensity').value);if(!basis||(basis!=='g'&&!(d>0))){status('Vul het gewicht van 100 ml of één portie in gram in.');return;}const patch={};for(const row of e('labelScanResults').children){const [check,input]=row.querySelectorAll('input');if(check.checked&&input.value!==''&&Number.isFinite(+input.value)&&+input.value>=0)patch[row.dataset.key]=Number((+input.value*(basis==='g'?1:100/d)).toPrecision(8));}if(!Object.keys(patch).length){status('Geen waarden geselecteerd.');return;}Object.assign(selected,patch);for(const k of Object.keys(patch))if(selected.microEstimated)delete selected.microEstimated[k];repairHistoryNutrition(selected);if(!editingTodayEntryId){const id=productId(selected);nutrientOverrides[id]={...(nutrientOverrides[id]||{}),...patch};localStorage.setItem(nutrientProductKey,JSON.stringify(nutrientOverrides));}showSelectedNutrientInputs();renderMicro();refreshSelectedNutritionBasis();calc();updateExtraPortionNutrients();status('Waarden overgenomen. '+(editingTodayEntryId?'Sla de aangepaste dagregel op.':'Productwaarden opgeslagen.'));};}
+refreshCalculatedPreview();
+status(Object.keys(values).length+' waarden gevonden. Vergelijk met de foto en vink aan wat klopt.'+(uncertain?' Controleer de gele regels extra op decimalen.':''));}catch(err){status('Foto lezen mislukt. Probeer opnieuw online of plak de etikettekst.');}}e('labelScanFile').onchange=()=>scan(e('labelScanFile').files[0]);document.addEventListener('paste',ev=>{if(e('labelScanPanel').hidden||document.getElementById('productPage').hidden)return;const item=[...(ev.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(item){ev.preventDefault();scan(item.getAsFile());}});e('labelScanApply').onclick=()=>{if(!target||target!==selected){status('Product gewijzigd. Herken de waarden opnieuw.');return;}const basis=e('labelScanBasis').value,d=Number(e('labelDensity').value);if(!basis||(basis!=='g'&&!(d>0))){status('Vul het gewicht van 100 ml of één portie in gram in.');return;}const patch={};for(const row of e('labelScanResults').children){const [check,input]=row.querySelectorAll('input');if(check.checked&&input.value!==''&&Number.isFinite(+input.value)&&+input.value>=0)patch[row.dataset.key]=Number((+input.value*(basis==='g'?1:100/d)).toPrecision(8));}if(!Object.keys(patch).length){status('Geen waarden geselecteerd.');return;}const previous=derivedNutritionState.get(selected);for(const k of Object.keys(patch))if(previous)delete previous[k];Object.assign(selected,patch);deriveNutrition(selected);for(const k of Object.keys(patch))if(selected.microEstimated)delete selected.microEstimated[k];repairHistoryNutrition(selected);if(!editingTodayEntryId){const id=productId(selected);nutrientOverrides[id]={...(nutrientOverrides[id]||{}),...patch};localStorage.setItem(nutrientProductKey,JSON.stringify(nutrientOverrides));}showSelectedNutrientInputs();renderMicro();refreshSelectedNutritionBasis();calc();updateExtraPortionNutrients();status('Waarden overgenomen. '+(editingTodayEntryId?'Sla de aangepaste dagregel op.':'Productwaarden opgeslagen.'));};}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();
 
 </script>
