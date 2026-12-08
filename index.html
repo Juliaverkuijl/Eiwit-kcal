@@ -1719,15 +1719,18 @@ function searchStore(p){
  return raw;
 }
 function searchProtein(p){return p.protein==null||String(p.protein).trim()===''||!Number.isFinite(Number(p.protein))||Number(p.protein)<0?Infinity:Number(p.protein)}
+function completeSearchProduct(p){return ['protein','kcal','carbs','sugar','fat'].every(k=>knownNutrient(p[k]));}
 function searchCompleteness(p){return ['protein','kcal','carbs','sugar','fat','satFat','fiber','salt','unsatFat','sodium',...microKeys].filter(k=>knownNutrient(p[k])).length;}
 function searchRecency(p){const v=p.updatedAt||p.modifiedAt||p.searchUpdatedAt||p.searchLastUsed||0;return Number(v)||Date.parse(v)||0;}
-function betterSearchProduct(a,b){return searchCompleteness(a)-searchCompleteness(b)||searchRecency(a)-searchRecency(b)||Number(a.searchLastUsed||0)-Number(b.searchLastUsed||0)||searchGroup(b)-searchGroup(a);}
+function betterSearchProduct(a,b){return Number(completeSearchProduct(a))-Number(completeSearchProduct(b))||searchRecency(a)-searchRecency(b)||searchCompleteness(a)-searchCompleteness(b)||Number(a.searchLastUsed||0)-Number(b.searchLastUsed||0)||searchGroup(b)-searchGroup(a);}
 function sameSearchProduct(a,b){
  const ac=String(a.code||a.barcode||''),bc=String(b.code||b.barcode||'');
  if(ac&&bc)return ac===bc;
  if(productId(a)===productId(b))return true;
  const an=smartNormalize(a.name),bn=smartNormalize(b.name),as=smartNormalize(searchStore(a)),bs=smartNormalize(searchStore(b));
- return an===bn&&(as===bs||a.diaryUsed||b.diaryUsed)&&(!a.quantity||!b.quantity||smartNormalize(a.quantity)===smartNormalize(b.quantity));
+ const canonical=(n,shop)=>{let v=n; if(shop&& !['dagboek','handmatig','nevo','open food facts'].includes(shop)&&v.startsWith(shop+' '))v=v.slice(shop.length+1);return v.replace(/\bglute(?:n)?vrij(?:e)?\b/g,'glutenvrij').replace(/\bbolletjes?\b/g,'bolletje').trim();};
+ const compatible=as===bs||a.diaryUsed||b.diaryUsed||['handmatig','dagboek',''].includes(as)||['handmatig','dagboek',''].includes(bs);
+ return canonical(an,as)===canonical(bn,bs)&&compatible&&(!a.quantity||!b.quantity||smartNormalize(a.quantity)===smartNormalize(b.quantity));
 }
 // Read actual shared diary entries, including closed days, on every search.
 function diarySearchProducts(){
@@ -1770,7 +1773,7 @@ function searchGroup(p){
 function searchOrder(a,b){return searchGroup(a)-searchGroup(b)||searchProtein(b)-searchProtein(a)}
 function orderedSearchProducts(items,q){
  const exactGrill=p=>/plantaardige\s+grillworst/i.test(q)&&/ah terra plantaardige grillworst/i.test(p.name)?1:0;
- const sorted=items.filter(p=>Number.isFinite(searchProtein(p))).map(p=>({...p,store:searchStore(p)})).sort((a,b)=>exactGrill(b)-exactGrill(a)||searchOrder(a,b)||productSearchScore(b,q)-productSearchScore(a,q));
+ const sorted=items.filter(completeSearchProduct).map(p=>({...p,store:searchStore(p)})).sort((a,b)=>exactGrill(b)-exactGrill(a)||searchOrder(a,b)||productSearchScore(b,q)-productSearchScore(a,q));
  const out=[];for(const p of sorted){const i=out.findIndex(x=>sameSearchProduct(x,p));if(i<0)out.push(p);else if(betterSearchProduct(p,out[i])>0)out[i]=p;}return out;
 }
 
@@ -2099,7 +2102,7 @@ function localSearchCandidates(q,store){
  liveSuggestionProducts.forEach(p=>add(p,2));
  const photoCandidates=[...found.values()].map(x=>x.product);
  diarySearchProducts().forEach(p=>add(withDiaryPhoto(p,photoCandidates),100));
- return [...found.values()].filter(x=>Number.isFinite(searchProtein(x.product))&&(store!=='picnic'||liveStoreMatches(x.product,store))).sort((a,b)=>searchOrder(a.product,b.product)||b.score-a.score);
+ return [...found.values()].filter(x=>completeSearchProduct(x.product)&&(store!=='picnic'||liveStoreMatches(x.product,store))).sort((a,b)=>searchOrder(a.product,b.product)||b.score-a.score);
 }
 // Gedeelde suggesties: favorieten blijven bewaard maar verschijnen direct in de zoekbalk.
 function sharedTopProducts(store){
