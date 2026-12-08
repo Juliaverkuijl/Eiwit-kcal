@@ -3476,7 +3476,12 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
 .eiwit-cal-day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:64px;border:0;border-radius:50%;background:transparent;color:white;font-size:17px}
 .eiwit-cal-day.is-closed:after{content:"";position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:7px;height:7px;background:#40d98d;border-radius:50%;box-shadow:0 0 0 1px #153c2d}
 .eiwit-cal-legend{margin-top:12px;display:flex;justify-content:center;align-items:center;gap:7px;font-size:12px;color:#c8d9cf}
+.eiwit-cal-day.has-missing:before{content:"";position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:7px;height:7px;background:#ffb454;border-radius:50%;box-shadow:0 0 0 1px #70400d}
+.eiwit-cal-day.is-closed.has-missing:after{margin-left:-6px}
+.eiwit-cal-day.is-closed.has-missing:before{margin-left:6px}
+.eiwit-cal-legend + .eiwit-cal-legend{margin-top:5px}
 .eiwit-cal-legend-dot{width:8px;height:8px;border-radius:50%;background:#40d98d;display:inline-block}
+.eiwit-cal-legend-dot.missing{background:#ffb454}
 .eiwit-cal-day.selected{background:white;color:#101615;font-weight:800}
 .eiwit-cal-day.today:not(.selected){color:#6aaaff}
 .eiwit-cal-day:disabled{opacity:.24}
@@ -3497,7 +3502,7 @@ const iso=(y,m,d)=>[y,String(m+1).padStart(2,'0'),String(d).padStart(2,'0')].joi
 function overlay(){
  let el=document.getElementById('eiwitCalendarOverlay');if(el)return el;
  el=document.createElement('div');el.id='eiwitCalendarOverlay';el.hidden=true;
- el.innerHTML='<div class="eiwit-cal" role="dialog" aria-modal="true" aria-label="Selecteer datum"><div class="eiwit-cal-head"><strong id="eiwitCalMonth"></strong><div><button type="button" id="eiwitCalPrev" aria-label="Vorige maand">‹</button> <button type="button" id="eiwitCalNext" aria-label="Volgende maand">›</button></div></div><div class="eiwit-cal-week"><span>MA</span><span>DI</span><span>WO</span><span>DO</span><span>VR</span><span>ZA</span><span>ZO</span></div><div class="eiwit-cal-days" id="eiwitCalDays"></div><div class="eiwit-cal-legend"><span class="eiwit-cal-legend-dot"></span> Groene stip = dag afgesloten</div><div class="eiwit-cal-actions"><button type="button" id="eiwitCalCancel">Sluiten</button><button type="button" id="eiwitCalToday">Vandaag</button></div></div>';
+ el.innerHTML='<div class="eiwit-cal" role="dialog" aria-modal="true" aria-label="Selecteer datum"><div class="eiwit-cal-head"><strong id="eiwitCalMonth"></strong><div><button type="button" id="eiwitCalPrev" aria-label="Vorige maand">‹</button> <button type="button" id="eiwitCalNext" aria-label="Volgende maand">›</button></div></div><div class="eiwit-cal-week"><span>MA</span><span>DI</span><span>WO</span><span>DO</span><span>VR</span><span>ZA</span><span>ZO</span></div><div class="eiwit-cal-days" id="eiwitCalDays"></div><div class="eiwit-cal-legend"><span class="eiwit-cal-legend-dot"></span> Groene stip = dag afgesloten</div><div class="eiwit-cal-legend"><span class="eiwit-cal-legend-dot missing"></span> Oranje stip = voedingswaarden ontbreken</div><div class="eiwit-cal-actions"><button type="button" id="eiwitCalCancel">Sluiten</button><button type="button" id="eiwitCalToday">Vandaag</button></div></div>';
  document.body.appendChild(el);
  el.addEventListener('click',e=>{if(e.target===el)el.hidden=true});
  el.querySelector('#eiwitCalCancel').onclick=()=>el.hidden=true;
@@ -3511,6 +3516,12 @@ function pick(date){
  const input=document.getElementById('dashDateInput');
  if(input){input.value=date;input.dispatchEvent(new Event('change',{bubbles:true}))}
 }
+function calendarHasMissingNutrition(dayEntries){
+ const fields=['p','k','carbs','sugar','fat','satFat','unsatFat','fiber','salt','sodium'];
+ return Array.isArray(dayEntries)&&dayEntries.some(entry=>
+  entry&&fields.some(key=>!knownNutrient(entry[key]))
+ );
+}
 function render(){
  const e=overlay(),days=e.querySelector('#eiwitCalDays');days.replaceChildren();
  e.querySelector('#eiwitCalMonth').textContent=names[viewMonth]+' '+viewYear;
@@ -3521,7 +3532,16 @@ function render(){
   const date=iso(viewYear,viewMonth,d),b=document.createElement('button');b.type='button';b.className='eiwit-cal-day';const num=document.createElement('span');num.className='eiwit-cal-number';num.textContent=d;b.appendChild(num);
   if(date===chosen)b.classList.add('selected');
   if(date===now)b.classList.add('today');
-  if(diary?.[date]?.closed===true && Array.isArray(diary[date].entries) && diary[date].entries.length>0)b.classList.add('is-closed');
+  const day=diary[date];
+  const dayEntries=date===currentDate?entries:day?.entries;
+  const closed=day?.closed===true&&Array.isArray(dayEntries)&&dayEntries.length>0;
+  const missing=calendarHasMissingNutrition(dayEntries);
+  b.classList.toggle('is-closed',closed);
+  b.classList.toggle('has-missing',missing);
+  if(closed||missing){
+   const label=new Date(viewYear,viewMonth,d).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
+   b.setAttribute('aria-label',[label,closed?'dag afgesloten':'',missing?'voedingswaarden ontbreken':''].filter(Boolean).join(', '));
+  }
   // Ook toekomstige dagen zijn te selecteren voor maaltijdplanning.
   b.onclick=()=>pick(date);days.appendChild(b);
  }
