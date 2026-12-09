@@ -5310,7 +5310,7 @@ function init(){setup('dashboard');setup('product');}if(document.readyState==='l
 (function(){
 const labelMicroKeys=microKeys.filter(key=>!aminoAcids.has(key));
 function labelMeasures(text){
- return [...text.matchAll(/\bper\s+(\d+(?:[.,]\d+)?)[.,]?\s*(?:(?:soort|[|:])\s+){0,2}(milliliter|uiliter|ml|gram|g)\b/gi)]
+ return [...text.matchAll(/\bper\s+(\d+(?:[.,]\d+)?)[.,]?\s*(?:(?:soort|ri(?:e)?\*?|[|:])\s+){0,2}(milliliter|uiliter|ml|gram|g)\b/gi)]
   .map(([,number,unit])=>({amount:Number(number.replace(',','.')),unit:/^(?:m|uiliter)/i.test(unit)?'ml':'g'}))
   .filter(measure=>measure.amount>0);
 }
@@ -5331,10 +5331,37 @@ function checkedEnergy(values,text){
  }
  return false;
 }
-function parseLabel(text){text=text.replace(/\b(kilocalorie[eë]n|kilocalorie|kc)\b/gi,"kcal").replace(/\b(kilojoule)\b/gi,"kJ").replace(/\b(milligram)\b/gi,"mg").replace(/\b(microgram)\b/gi,"µg").replace(/\bgram\b/gi,"g");text=text.replace(/(\d)\s*([,.])\s*(\d)/g,"$1$2$3");const out={};
+function parseLabel(text){text=text.replace(/\b(kilocalorie[eë]n|kilocalorie|kc)\b/gi,"kcal").replace(/\b(kilojoule)\b/gi,"kJ").replace(/\b(milligram)\b/gi,"mg").replace(/\b(microgram)\b/gi,"µg").replace(/\bgram\b/gi,"g");text=text.replace(/(\d)\s*([,.])\s*(\d)/g,"$1$2$3");text=text.replace(/(\d)[ \t]*¢[ \t]*(?:g\b|(?=$|\n))/gi,'$1 g');
+const out={};
 const energy = text.match(/(?:^|\n)\s*(?:energie\b[^\n]*\n[^\n]*?|energie\b[^\n]*?|\(?)((?<![\d.,])\d+(?:[.,]\d+)?)\s*kcal\b/i);
 if(energy)out.kcal=Number(energy[1].replace(',','.'));
-const patterns={protein:'eiwit(?:ten)?',kcal:'energie|calorie[eë]n|kcal',carbs:'koolhydraten',sugar:'(?:waarvan\\s+)?suikers',fat:'(?:totaal\\s+)?vet(?:ten)?',satFat:'(?:waarvan\\s+)?verzadigd(?:e)?(?:\\s+vet(?:ten|zuren)?)?',unsatFat:'(?:waarvan\\s+)?onverzadigd(?:e)?(?:\\s+vet(?:ten|zuren)?)?',fiber:'(?:voedings\\s*)?vezel(?:s)?|dietary fibre|dietary fiber',salt:'zout',sodium:'natrium|sodium',transFat:'transvet(?:ten|zuren)?|trans fatty acids'};for(const k of labelMicroKeys){const [name]=microFields[k];patterns[k]=(/^(B\d+|[CDEK])$/.test(name)?'(?:vitamine\\s*)?'+name:name)+(k==='folate'?'|foliumzuur|vitamine B9':k==='biotin'?'|vitamine B7|vitamine B8':k==='vitaminB1'?'|thiamine':k==='vitaminB2'?'|riboflavine':k==='vitaminB3'?'|niacine':k==='vitaminB5'?'|pantotheenzuur':'');}Object.assign(patterns,{addedSugar:'(?:waarvan\\s+)?toegevoegde suikers|added sugars',polyols:'(?:waarvan\\s+)?polyolen|polyols',starch:'(?:waarvan\\s+)?zetmeel|starch',transFat:'transvet(?:ten|zuren)?|trans fatty acids',monoFat:'(?:waarvan\\s+)?enkelvoudig onverzadigd(?:e)?(?: vet(?:zuren|ten)?)?',polyFat:'(?:waarvan\\s+)?meervoudig onverzadigd(?:e)?(?: vet(?:zuren|ten)?)?',omega3:'omega[- ]?3',omega6:'omega[- ]?6'});const units={kJ:1,g:1,mg:.001,'µg':.000001,'μg':.000001,mcg:.000001,ug:.000001};for(const line of text.split(/\n|;/)){for(const [k,p] of Object.entries(patterns)){const prefix=line.match(new RegExp('^\\s*(?:[-•*]\\s*)?(?:'+p+')\\b','i'));if(!prefix)continue;const rest=line.slice(prefix[0].length).replace(/\(?\s*(?:mg|µg|μg|mcg|ug|g)\s*\/\s*100\s*g\s*\)?/gi,'');const m=rest.match(k==='kcal'?/(\d+(?:[.,]\d+)?)\s*kcal\b/i:/(\d+(?:[.,]\d+)?)\s*(µg|μg|mcg|ug|mg|g)\b/i);if(!m||/[<≤>≥]/.test(rest)||/\d\s*[-–]\s*\d/.test(rest))continue;let v=Number(m[1].replace(',','.'));if(k!=='kcal')v*=units[m[2].toLowerCase()]/units[microFields[k]?.[1]||'g'];if(Number.isFinite(v)&&v>=0)if(!Object.hasOwn(out,k))out[k]=Number(v.toPrecision(8));}}if(Object.hasOwn(out,"fat")&&Object.hasOwn(out,"satFat")&&!Object.hasOwn(out,"unsatFat"))out.unsatFat=Number(Math.max(0,out.fat-out.satFat-(out.transFat||0)).toFixed(6));const kj=text.match(/(?:^|\n)\s*(?:energie\s*)?(\d+(?:[.,]\d+)?)\s*kJ\b/i);if(kj)out.energyKj=Number(kj[1].replace(',','.'));return out;}
+const patterns={protein:'eiwit(?:ten)?',kcal:'energie|calorie[eë]n|kcal',carbs:'koolhydraten',sugar:'(?:waarvan\\s+)?suikers',fat:'(?:totaal\\s+)?vet(?:ten)?',satFat:'(?:waarvan\\s+)?verzadigd(?:e)?(?:\\s+vet(?:ten|zuren)?)?',unsatFat:'(?:waarvan\\s+)?onverzadigd(?:e)?(?:\\s+vet(?:ten|zuren)?)?',fiber:'(?:voedings\\s*)?vezel(?:s)?|dietary fibre|dietary fiber',salt:'zout',sodium:'natrium|sodium',transFat:'transvet(?:ten|zuren)?|trans fatty acids'};for(const k of labelMicroKeys){const [name]=microFields[k];patterns[k]=(/^(B\d+|[CDEK])$/.test(name)?'(?:vitamine\\s*)?'+name:name)+(k==='folate'?'|foliumzuur|vitamine B9':k==='biotin'?'|vitamine B7|vitamine B8':k==='vitaminB1'?'|thiamine':k==='vitaminB2'?'|riboflavine':k==='vitaminB3'?'|niacine':k==='vitaminB5'?'|pantotheenzuur':'');}Object.assign(patterns,{addedSugar:'(?:waarvan\\s+)?toegevoegde suikers|added sugars',polyols:'(?:waarvan\\s+)?polyolen|polyols',starch:'(?:waarvan\\s+)?zetmeel|starch',transFat:'transvet(?:ten|zuren)?|trans fatty acids',monoFat:'(?:waarvan\\s+)?enkelvoudig onverzadigd(?:e)?(?: vet(?:zuren|ten)?)?',polyFat:'(?:waarvan\\s+)?meervoudig onverzadigd(?:e)?(?: vet(?:zuren|ten)?)?',omega3:'omega[- ]?3',omega6:'omega[- ]?6'});const units={kJ:1,g:1,mg:.001,'µg':.000001,'μg':.000001,mcg:.000001,ug:.000001};for(const line of text.split(/\n|;/)){for(const [k,p] of Object.entries(patterns)){const prefix=line.match(new RegExp('^\\s*(?:[-•*]\\s*)?(?:'+p+')\\b','i'));if(!prefix)continue;const rest=line.slice(prefix[0].length).replace(/\(?\s*(?:mg|µg|μg|mcg|ug|g)\s*\/\s*100\s*g\s*\)?/gi,'');const m=rest.match(k==='kcal'?/(\d+(?:[.,]\d+)?)\s*kcal\b/i:/(\d+(?:[.,]\d+)?)\s*(µg|μg|mcg|ug|mg|g)\b/i);if(!m||/[<≤>≥]/.test(rest)||/\d\s*[-–]\s*\d/.test(rest))continue;// OCR can drop the separator in a leading-zero amount, e.g. 03 g.
+let v=Number(m[1].replace(/^0(?=\d)/,'0.').replace(',','.'));if(k!=='kcal')v*=units[m[2].toLowerCase()]/units[microFields[k]?.[1]||'g'];if(Number.isFinite(v)&&v>=0)if(!Object.hasOwn(out,k))out[k]=Number(v.toPrecision(8));}}const kj=text.match(/(?:^|\n)\s*(?:energie\s*)?(\d+(?:[.,]\d+)?)\s*kJ\b/i);if(kj)out.energyKj=Number(kj[1].replace(',','.'));return out;}
+
+// Only restore a decimal when another value on the label corroborates it.
+function repairLabelValues(values, text, amount){
+ const corrected=[];
+ const {fat,satFat,unsatFat}=values;
+ if(Number.isFinite(fat)&&fat<=amount&&satFat>amount&&unsatFat>amount&&
+    Number.isInteger(satFat)&&Number.isInteger(unsatFat)&&
+    Math.abs((satFat+unsatFat)/10-fat)<.01){
+  values.satFat=satFat/10;
+  values.unsatFat=unsatFat/10;
+  corrected.push('satFat','unsatFat');
+ }
+ // EU label reference intake for vitamin D is 5 µg (Regulation 1169/2011, Annex XIII).
+ if(/\bper[^\n]*\bri(?:e)?\b/i.test(text)){
+  const row=text.match(/^\s*vitamine[ \t]+d[ \t]+(\d+)[ \t]*(?:µg|μg|mcg|ug)[ \t]+(\d+(?:[.,]\d+)?)[ \t]*%/im);
+  if(row){
+   const fromPercent=Number(row[2].replace(',','.'))*5/100;
+   if(values.vitaminD===Number(row[1])&&fromPercent>0&&Math.abs(values.vitaminD/10-fromPercent)<.001){
+    values.vitaminD=fromPercent;
+    corrected.push('vitaminD');
+   }
+  }
+ }
+ return corrected;
+}
 
 const tableRow = /^\s*(vet(?:ten)?|waarvan\s+verzadigd(?:e?\s+vet(?:ten)?)?|waarvan\s+onverzadigd(?:e?\s+vet(?:ten)?)?|koolhydraten|(?:waarvan\s+)?suikers|eiwit(?:ten)?|zout|(?:voedings)?vezels?)\s+((?:\d[\d.,\s]*)(?:¢\s*g?|g)?)\s*$/i;
 
@@ -5494,7 +5521,9 @@ e('labelWeightNote').textContent=b==='ml'?'Standaard schatting: 100 ml = 100 g. 
 e('labelScanBasis').onchange();
 const root=e('labelScanResults');
 root.replaceChildren();
-const values=valuesPer100({...photoValues,...parseLabel(t)},measure); if(!Object.keys(values).length){e('labelScanApply').disabled=true;status('Geen waarden herkend. Controleer de tekst.');return;}
+const parsed=photoValues ?? parseLabel(t);
+if(!photoValues)repairLabelValues(parsed,t,measure?.amount||100);
+const values=valuesPer100(parsed,measure); if(!Object.keys(values).length){e('labelScanApply').disabled=true;status('Geen waarden herkend. Controleer de tekst.');return;}
 for(const k of ['protein','kcal','carbs','sugar','fat','satFat','unsatFat','fiber','salt','sodium',...labelMicroKeys]){const v=values[k];const recognized=Object.prototype.hasOwnProperty.call(values,k);const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0';const check=document.createElement('input');check.type='checkbox';check.style.width='auto';check.checked=recognized;const title=document.createElement('span');title.style.flex='1';title.textContent=(microFields[k] ? microFields[k][0]+' ('+microFields[k][1]+' per '+unitLabel+')' : ({protein:'Eiwit',kcal:'Calorieën',carbs:'Koolhydraten',sugar:'Waarvan suikers',fat:'Vetten',satFat:'Verzadigde vetten',unsatFat:'Onverzadigde vetten',fiber:'Vezels',salt:'Zout',sodium:'Natrium'}[k]||k)+' per '+unitLabel)+(knownNutrient(selected?.[k])?' (bestaand per 100 g: '+Number(selected[k]).toLocaleString('nl-NL',{maximumFractionDigits:8})+')':'');const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.value=recognized?v:'';input.placeholder='0 (onbekend)';input.style.width='90px';const tag=document.createElement('small');title.append(tag);
 input.addEventListener('input',()=>{
  calculatedInputs.delete(input);
@@ -5506,17 +5535,29 @@ input.addEventListener('input',()=>{
 e('labelScanText').value='';
 e('labelScanBasis').value='g';
 details.open=false;
-status('Foto lezen…');try{if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s);});const worker=await Tesseract.createWorker('nld+eng');let result, alternative, columnValues;try{await worker.setParameters({tessedit_pageseg_mode:6,preserve_interword_spaces:'1',user_defined_dpi:'300'});const bitmap=await createImageBitmap(file);try{const scale=Math.min(3,Math.max(1,2400/Math.max(bitmap.width,bitmap.height)),3200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);result=await worker.recognize(canvas,{}, {text:true,tsv:true});columnValues=await rereadTableNumbers(worker,canvas,result);await worker.setParameters({tessedit_pageseg_mode:columnValues?6:11});alternative=await worker.recognize(file);}finally{bitmap.close();}}finally{await worker.terminate();}if(n!==seq||selected!==p)return;const first=parseLabel(result.data.text),second=parseLabel(alternative.data.text);
+status('Foto lezen…');try{if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s);});const worker=await Tesseract.createWorker('nld+eng');let result, alternative, columnValues;try{await worker.setParameters({tessedit_pageseg_mode:6,preserve_interword_spaces:'1',user_defined_dpi:'300'});const bitmap=await createImageBitmap(file);try{const scale=Math.min(3,Math.max(1,2400/Math.max(bitmap.width,bitmap.height)),3200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);result=await worker.recognize(canvas,{}, {text:true,tsv:true});columnValues=await rereadTableNumbers(worker,canvas,result);await worker.reinitialize('eng');await worker.setParameters({tessedit_pageseg_mode:6,preserve_interword_spaces:'1'});alternative=await worker.recognize(file);}finally{bitmap.close();}}finally{await worker.terminate();}if(n!==seq||selected!==p)return;const first=parseLabel(result.data.text),second=parseLabel(alternative.data.text);
 const useSecond=Object.keys(second).length>Object.keys(first).length;
-const values=columnValues?{...second,...columnValues,...first}:{...(useSecond?{...first,...second}:{...second,...first})};
+const values={...second,...first,...columnValues};
+const measureLimit=(labelMeasures(result.data.text)[0]||labelMeasures(alternative.data.text)[0])?.amount||100;
+const tableGramKeys=['protein','fat','satFat','unsatFat','carbs','sugar','fiber','salt'];
+for(const [key,alternate] of Object.entries(second)){
+ const primary=first[key];
+ const implausibleGram=tableGramKeys.includes(key)&&primary>measureLimit;
+ if(Number.isInteger(primary)&&(implausibleGram||!Number.isInteger(alternate))&&
+    Math.abs(primary-alternate*10)<1e-8)values[key]=alternate;
+}
 const sourceText=columnValues?result.data.text:(useSecond?alternative:result).data.text;
 const energyCorrected=checkedEnergy(values,sourceText);
 const primaryMeasures=labelMeasures(result.data.text);
 const measure=primaryMeasures.length===1?primaryMeasures[0]:labelMeasures(sourceText)[0];
-const corrected=Object.keys(columnValues||{}).filter(k=>columnValues[k]!==first[k]);
+const corrected=[
+ ...Object.keys(values).filter(k=>Object.hasOwn(first,k)&&values[k]!==first[k]),
+ ...repairLabelValues(values,result.data.text,measure?.amount||100),
+ ...repairLabelValues(values,alternative.data.text,measure?.amount||100)
+];
 if(energyCorrected)corrected.push('kcal');
 const names={protein:'Eiwitten',kcal:'Energie',fat:'Vet',satFat:'Waarvan verzadigd',unsatFat:'Onverzadigd',carbs:'Koolhydraten',sugar:'Waarvan suikers',fiber:'Vezels',salt:'Zout',sodium:'Natrium'};
-e('labelScanText').value=columnValues
+e('labelScanText').value=measure
   ? ['Per '+measure.amount+' '+measure.unit,...Object.entries(values).map(([k,v])=>(names[k]||microFields[k]?.[0]||k)+' '+fmt(v,8)+' '+(k==='kcal'?'kcal':microFields[k]?.[1]||'g'))].join('\n')
   : (measure&&labelMeasures(sourceText).length===0?'Per '+measure.amount+' '+measure.unit+'\n':'')+sourceText;
 parse(values);
@@ -5527,7 +5568,7 @@ for(const row of e('labelScanResults').children){
   const v=values[k];
   const agrees=Object.hasOwn(first,k)&&Object.hasOwn(second,k)&&Math.abs(first[k]-second[k])<1e-8;
   const maximum=measure?.amount||100;
-  const plausible=!(k==='kcal'&&v>maximum*9)&&!(['protein','fat','carbs','sugar','satFat','unsatFat','fiber','salt'].includes(k)&&v>maximum);
+  const plausible=!(k==='kcal'&&v>maximum*9)&&!(tableGramKeys.includes(k)&&v>maximum);
   if (!plausible) {
     const [check,input]=row.querySelectorAll('input');
     check.checked=false;
