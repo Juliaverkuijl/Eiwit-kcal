@@ -5746,3 +5746,22 @@ const oldShow=showSelectedNutrientInputs;showSelectedNutrientInputs=function(){o
 const root=document.getElementById('calculator');if(root){const note=document.createElement('p');note.className='small';note.textContent='Niet gevonden waarden worden automatisch als 0 ingevuld; zonder etiketbevestiging blijven ze intern onbekend.';document.getElementById('nutrientLookupStatus')?.after(note);setInterval(placeholders,400);}
 })();
 </script>
+
+<script id="historicalNutritionBackfill20261209">
+(()=>{
+// Fill missing historical nutrients only, using consistent per-100g values.
+function backfill(){
+ const all=Object.values(diary).flatMap(d=>d.entries||[]);for(const e of entries)if(!all.includes(e))all.push(e);
+ const sources=[...all.map(repairRow).filter(Boolean),...productLibrary,...recentProducts];let changed=0;
+ for(const e of all){const row=repairRow(e);if(!row)continue;const candidates=sources.filter(p=>repairSame(p,row));
+ const codes=new Set(candidates.map(productBarcode).filter(Boolean));if(!productBarcode(row)&&codes.size>1)continue;
+ for(const k of repairFields()){if(knownNutrient(e[k]))continue;const vals=candidates.filter(p=>knownNutrient(p[k])&&!p.microEstimated?.[k]).map(p=>Number(p[k]));if(!vals.length||Math.max(...vals)-Math.min(...vals)>Math.max(.00001,Math.max(...vals)*.02))continue;e[k]=Number((vals[0]*Number(e.g)/100).toFixed(8));changed++;}}
+ if(changed){persist();totals();if(!$('historyPage').hidden)renderHistory();}return changed;
+}
+let pending=false;function run(){if(pending)return;pending=true;setTimeout(()=>{pending=false;backfill()},0)}
+const originalPersist=persist;persist=function(...args){const result=originalPersist.apply(this,args);run();return result};
+const originalApply=applyState;applyState=function(...args){const result=originalApply.apply(this,args);run();return result};
+const originalHistorical=saveHistoricalChange;saveHistoricalChange=function(...args){const result=originalHistorical.apply(this,args);run();return result};
+run();
+})();
+</script>
