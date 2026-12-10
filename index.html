@@ -2573,7 +2573,11 @@ function loadAnalysisSettings(){ $('analysisProteinMax').value=proteinLimitForDa
 loadAnalysisSettings();
 function renderEnergyFood(){
  const root=document.getElementById('energyFoodResults');if(!root)return;root.replaceChildren();
- const anchor=document.getElementById('energyAnchor').value, choice=document.getElementById('energyWindow').value, end=anchor||localDate();
+ const anchor=document.getElementById('energyAnchor').value, choice=document.getElementById('energyWindow').value;
+ const recorded=Object.keys(diary).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Array.isArray(diary[d]?.entries)&&diary[d].entries.length).sort();
+ const today=localDate(), latest=recorded[recorded.length-1];
+ const fallback=!anchor&&latest&&(latest>today||(choice!=='all'&&(Date.parse(today)-Date.parse(latest))/86400000>=Number(choice)));
+ const end=anchor||(fallback?latest:today);
  const dates=Object.keys(diary).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=end).sort(); const n=choice==='all'?Math.max(1,Math.round((Date.parse(end)-Date.parse(dates[0]||end))/86400000)+1-(anchor?1:0)):Number(choice);
  const shift=(d,i)=>{const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+i);return t.toISOString().slice(0,10)};
  const known=(e,k)=>typeof e[k]==='number'&&Number.isFinite(e[k])&&e[k]>=0;
@@ -2583,6 +2587,8 @@ function renderEnergyFood(){
  const add=(tag,t,parent=root)=>{const el=document.createElement(tag);el.textContent=t;parent.append(el);return el};
  const table=(headers,rows)=>{const wrap=document.createElement('div');wrap.style.overflowX='auto';const t=document.createElement('table');t.style.cssText='width:100%;font-size:12px;text-align:left';wrap.append(t);root.append(wrap);for(const [i,r] of [headers,...rows].entries()){const tr=t.insertRow();for(const v of r)add(i?'td':'th',String(v),tr)}};
  const complete=a=>a.filter(d=>d.closed&&d.a.length);const avg=(a,k)=>{const b=complete(a).filter(d=>d[k]!==null);return b.length?fmtN(b.reduce((s,d)=>s+d[k],0)/b.length)+' ('+b.length+' d)':'—'};
+ if(fallback)add('p','Geen registraties in de huidige kalenderperiode. Getoond tot laatste geregistreerde dag: '+latest);
+ if(!recorded.length)add('p','Dagboek bevat momenteel geen geladen registraties. Controleer Dashboard en synchronisatie; ververs daarna.');
  add('p',`Afgesloten dagen: ${complete(current).length}/${n} · vorige periode: ${complete(prev).length}/${n}. ${anchor?'Periode vóór gekozen afnamedatum.':'Recente voeding, niet gekoppeld aan een bloedafname.'}`);
  table(['Gemiddeld per dag','Periode','Vorige'],[['kcal','k'],['Eiwit (g)','p'],['Koolhydraten (g)','c'],['Suikers (g)','s'],['Overige koolhydraten (g)','other'],['Vet (g)','f'],['Kcal uit koolhydraten + vet','non']].map(([l,k])=>[l,avg(current,k),avg(prev,k)]));
  const valid=complete(current).filter(d=>d.k!==null&&d.non!==null&&d.k>0);
@@ -2633,7 +2639,7 @@ function renderEnergyFood(){
  add('p','Bespreek veranderingen in energie, vet en koolhydraten naast glutamine, ammoniak en aminozuren. Overige koolhydraten zijn niet automatisch langzaam verteerbaar. Voeding alleen kan katabolisme niet uitsluiten. Volg bij ziekte of klachten het persoonlijke noodprotocol.');
 }
 
-document.getElementById('energyRun').addEventListener('click',renderEnergyFood);
+document.getElementById('energyRun').addEventListener('click',async()=>{renderEnergyFood();try{await window.juliaRefreshDiary?.()}finally{renderEnergyFood()}});
 for(const id of ['energyAnchor','energyWindow'])document.getElementById(id).addEventListener('change',renderEnergyFood);
 function analysisDays(){const period=$('analysisPeriod').value,today=localDate();let from='',to=today;if(period==='custom'){from=$('analysisFrom').value;to=$('analysisTo').value||today}else if(period!=='all'){const dt=new Date(today+'T12:00:00');dt.setDate(dt.getDate()-(Number(period)-1));from=[dt.getFullYear(),String(dt.getMonth()+1).padStart(2,'0'),String(dt.getDate()).padStart(2,'0')].join('-')}return Object.keys(diary).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!from||d>=from)&&d<=to).sort().map(d=>{const day=diary[d],items=Array.isArray(day?.entries)?day.entries:[];return{date:d,closed:!!day.closed,count:items.length,p:items.reduce((s,e)=>s+(Number(e.p)||0),0),k:items.reduce((s,e)=>s+(Number(e.k)||0),0),...Object.fromEntries(['fat','sugar','carbs','satFat','unsatFat','fiber','salt','sodium'].map(key=>[key,items.length&&items.every(e=>typeof e[key]==='number'&&Number.isFinite(e[key]))?items.reduce((s,e)=>s+e[key],0):null]))}}).filter(d=>d.count>0)}
 function domEl(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el}
