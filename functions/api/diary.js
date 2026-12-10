@@ -20,8 +20,19 @@ export async function onRequest({request,env,context}){
  if(request.method==='POST'){
   const raw=await request.text();if(raw.length>200000)return reply({error:'Te veel gegevens'},413);let body;try{body=JSON.parse(raw)}catch{return reply({error:'Ongeldige JSON'},400)}
   if(!Array.isArray(body.ops)||body.ops.length>60)return reply({error:'Ongeldige wijzigingen'},400);
-  const stmts=[];const newItems=[];for(const op of body.ops){if(!op||typeof op.opId!=='string'||!/^[0-9a-f-]{36}$/i.test(op.opId)||!['upsert','delete','closed','settings'].includes(op.type)||typeof op.date!=='string'||typeof op.id!=='string'||(op.type!=='settings'&&!validDate(op.date)))return reply({error:'Ongeldige registratie'},400);const val=JSON.stringify(op.value??null);if(val.length>50000||op.id.length>120)return reply({error:'Registratie te groot'},413);if(op.type==='upsert'&&op.value?.name){const seen=await env.DB.prepare("SELECT op_id FROM diary_operations WHERE op_id=? LIMIT 1").bind(op.opId).first();if(!seen)newItems.push(op)}stmts.push(env.DB.prepare('INSERT OR IGNORE INTO diary_operations(op_id,type,date_key,entry_id,value) VALUES(?,?,?,?,?)').bind(op.opId,op.type,op.date,op.id,val))}
-  if(stmts.length)await env.DB.batch(stmts);if(newItems.length){const job=sendPush(env,hash,{count:newItems.length,opId:newItems[0].opId}).catch(e=>console.log('Push verzending mislukt',String(e)));if(context?.waitUntil)context.waitUntil(job);else await job}return reply({ok:true});
+  const stmts=[];const candidates=[];const seenEntries=new Set();
+  for(const op of body.ops){if(!op||typeof op.opId!=='string'||!/^[0-9a-f-]{36}$/i.test(op.opId)||!['upsert','delete','closed','settings'].includes(op.type)||typeof op.date!=='string'||typeof op.id!=='string'||(op.type!=='settings'&&!validDate(op.date)))return reply({error:'Ongeldige registratie'},400);const val=JSON.stringify(op.value??null);if(val.length>50000||op.id.length>120)return reply({error:'Registratie te groot'},413);
+   const key=JSON.stringify([op.date,op.id]);
+   if(op.type==='upsert'&&op.value?.name&&op.notify===true&&!seenEntries.has(key)){
+    candidates.push({op,index:stmts.length});
+    stmts.push(env.DB.prepare("INSERT OR IGNORE INTO diary_operations(op_id,type,date_key,entry_id,value) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM diary_operations WHERE date_key=? AND entry_id=? AND type='upsert')").bind(op.opId,op.type,op.date,op.id,val,op.date,op.id));
+   }
+   if(op.type==='upsert')seenEntries.add(key);
+   stmts.push(env.DB.prepare('INSERT OR IGNORE INTO diary_operations(op_id,type,date_key,entry_id,value) VALUES(?,?,?,?,?)').bind(op.opId,op.type,op.date,op.id,val));
+  }
+  const results=stmts.length?await env.DB.batch(stmts):[];
+  const newItems=candidates.filter(c=>results[c.index]?.meta?.changes===1).map(c=>c.op);
+  if(newItems.length){const job=sendPush(env,hash,{count:newItems.length,opId:newItems[0].opId}).catch(e=>console.log('Push verzending mislukt',String(e)));if(context?.waitUntil)context.waitUntil(job);else await job}return reply({ok:true});
  }
  return reply({error:'Methode niet toegestaan'},405);
  }catch(e){const message=String(e?.message||e||'');console.error('Diary API:',message);if(/exceeded.*(row|read|limit)|daily.*limit|quota/i.test(message))return reply({error:'Cloudflare D1 daglimiet bereikt. Synchronisatie hervat na reset van de limiet.'},503);if(/no such table/i.test(message))return reply({error:'Databasetabel ontbreekt: '+(message.match(/no such table:\s*([\w]+)/i)?.[1]||'onbekend')},503);return reply({error:'Database tijdelijk niet beschikbaar. Probeer later opnieuw.'},503)}
