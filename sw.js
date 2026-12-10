@@ -1,6 +1,6 @@
 
 /* Eiwit & Kcal: offline app shell + push, no API caching. */
-const CACHE='eiwit-app-shell-2026-11-16-v1';
+const CACHE='eiwit-app-shell-2026-12-10-v2';
 const APP=['./','./index.html'];
 
 self.addEventListener('install',event=>{
@@ -59,6 +59,7 @@ self.addEventListener('push',event=>{
     icon:'/icon-192.png',
     badge:'/icon-192.png',
     tag:data.tag||'eiwit-update',
+    renotify:false,
     data:{url:data.url||data.notification?.url||'/'}
   };
 
