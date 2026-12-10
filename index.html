@@ -1873,11 +1873,12 @@ function searchGroup(p){
 }
 function isOftenUsed(p){return explicitFavs.some(f=>sameSearchProduct(f,p));}
 function oftenUsedOrder(a,b){return Number(isOftenUsed(b))-Number(isOftenUsed(a));}
+function preferredOilOrder(a,b,q){if(!/olie/.test(smartNormalize(q)))return 0;const match=p=>/bakolijfolie|bak olijfolie/.test(smartNormalize(p.name||''))&&/bertolli/.test(smartNormalize([p.name,p.brand,p.store].join(' ')));return Number(match(b))-Number(match(a));}
 function searchOrder(a,b){return preferredCevitamOrder(a,b)||oftenUsedOrder(a,b)||searchGroup(a)-searchGroup(b)||searchProtein(b)-searchProtein(a)}
 function orderedSearchProducts(items,q){
  const exactGrill=p=>/plantaardige\s+grillworst/i.test(q)&&/ah terra plantaardige grillworst/i.test(p.name)?1:0;
- const sorted=items.filter(completeSearchProduct).map(p=>({...canonicalCevitam(p),store:searchStore(p)})).sort((a,b)=>preferredCevitamOrder(a,b)||oftenUsedOrder(a,b)||exactGrill(b)-exactGrill(a)||searchOrder(a,b)||productSearchScore(b,q)-productSearchScore(a,q));
- const out=[];for(const p of sorted){const i=out.findIndex(x=>sameSearchProduct(x,p));if(i<0)out.push(p);else if(betterSearchProduct(p,out[i])>0)out[i]=p;}return out.sort((a,b)=>preferredCevitamOrder(a,b)||oftenUsedOrder(a,b));
+ const sorted=items.filter(completeSearchProduct).map(p=>({...canonicalCevitam(p),store:searchStore(p)})).sort((a,b)=>preferredOilOrder(a,b,q)||preferredCevitamOrder(a,b)||oftenUsedOrder(a,b)||exactGrill(b)-exactGrill(a)||searchOrder(a,b)||productSearchScore(b,q)-productSearchScore(a,q));
+ const out=[];for(const p of sorted){const i=out.findIndex(x=>sameSearchProduct(x,p));if(i<0)out.push(p);else if(betterSearchProduct(p,out[i])>0)out[i]=p;}return out.sort((a,b)=>preferredOilOrder(a,b,q)||preferredCevitamOrder(a,b)||oftenUsedOrder(a,b));
 }
 
 function picnicSearchContext(q,store){
@@ -2182,7 +2183,7 @@ function localSearchCandidates(q,store){
   p=canonicalCevitam(p);
   if(!p||!p.name||(!liveStoreMatches(p,store)&&(!p.diaryUsed||store==='picnic')))return;
   const prefix=smartNormalize(p.name).split(' ').some(word=>word.startsWith(smartNormalize(q))) || smartNormalize(p.name).startsWith(smartNormalize(q));
-  const score=prefix?Math.max(100,productSearchScore(p,q)):productSearchScore(p.store==='NEVO'?{...p,name:p.name+' '+p.synonyms}:p,q);if(score<12)return;
+  const score=prefix?Math.max(100,productSearchScore(p,q)):productSearchScore(p.store==='NEVO'?{...p,name:p.name+' '+p.synonyms}:p,q);if(score<12&&!preferredOilOrder({},p,q))return;
   const key=smartNormalize(p.name)+'|'+smartNormalize(p.store||p.brand);
   const previous=found.get(key);
   if(!previous||betterSearchProduct(p,previous.product)>0||betterSearchProduct(p,previous.product)===0&&(priority>previous.priority||priority===previous.priority&&score>previous.score))found.set(key,{product:p,priority,score});
@@ -2206,7 +2207,7 @@ function localSearchCandidates(q,store){
  liveSuggestionProducts.forEach(p=>add(p,2));
  const photoCandidates=[...found.values()].map(x=>x.product);
  diarySearchProducts().forEach(p=>add(withDiaryPhoto(p,photoCandidates),100));
- return [...found.values()].filter(x=>completeSearchProduct(x.product)&&(store!=='picnic'||liveStoreMatches(x.product,store))).sort((a,b)=>searchOrder(a.product,b.product)||b.score-a.score);
+ return [...found.values()].filter(x=>completeSearchProduct(x.product)&&(store!=='picnic'||liveStoreMatches(x.product,store))).sort((a,b)=>preferredOilOrder(a.product,b.product,q)||searchOrder(a.product,b.product)||b.score-a.score);
 }
 // Gedeelde suggesties: favorieten blijven bewaard maar verschijnen direct in de zoekbalk.
 function sharedTopProducts(store){
@@ -5377,6 +5378,10 @@ function checkedEnergy(values,text){
  return false;
 }
 function parseLabel(text){text=text.replace(/\b(kilocalorie[eë]n|kilocalorie|kc)\b/gi,"kcal").replace(/\b(kilojoule)\b/gi,"kJ").replace(/\b(milligram)\b/gi,"mg").replace(/\b(microgram)\b/gi,"µg").replace(/\bgram\b/gi,"g");text=text.replace(/(\d)\s*([,.])\s*(\d)/g,"$1$2$3");text=text.replace(/(\d)[ \t]*¢[ \t]*(?:g\b|(?=$|\n))/gi,'$1 g');
+text=text.replace(/(\d)\.(?=\d{3}\s*kJ\b)/gi,'$1');
+text=text.replace(/\(\s*waarvan\s+(\d+(?:[.,]\d+)?)\s*g\s+(suikers|onverzadigd(?:e)?(?:\s+vet(?:zuren|ten)?)?|verzadigd(?:e)?(?:\s+vet(?:zuren|ten)?)?)\s*\)/gi,'\n$2 $1 g');
+text=text.replace(/\(\s*waarvan\s+(?=[a-z])/gi,'\nwaarvan ');
+text=text.replace(/^\s*[-•*]\s*/gm,'');
 const out={};
 const energy = text.match(/(?:^|\n)\s*(?:energie\b[^\n]*\n[^\n]*?|energie\b[^\n]*?|\(?)((?<![\d.,])\d+(?:[.,]\d+)?)\s*kcal\b/i);
 if(energy)out.kcal=Number(energy[1].replace(',','.'));
@@ -5392,7 +5397,7 @@ for(const [index,line] of rows.entries()){
   // Screenshots can place each nutrient and its amount on separate lines.
   const rest=/^\s*[:–-]?\s*$/.test(inline)&&amountRow.test(next)?next:inline;
   const m=rest.match(k==='kcal'?/(\d+(?:[.,]\d+)?)\s*kcal\b/i:/(\d+(?:[.,]\d+)?)\s*(µg|μg|mcg|ug|mg|g)\b/i);if(!m||/[<≤>≥]/.test(rest)||/\d\s*[-–]\s*\d/.test(rest))continue;// OCR can drop the separator in a leading-zero amount, e.g. 03 g.
-let v=Number(m[1].replace(/^0(?=\d)/,'0.').replace(',','.'));if(k!=='kcal')v*=units[m[2].toLowerCase()]/units[microFields[k]?.[1]||'g'];if(Number.isFinite(v)&&v>=0)if(!Object.hasOwn(out,k))out[k]=Number(v.toPrecision(8));}}const kj=text.match(/(?:^|\n)\s*(?:energie\s*)?(\d+(?:[.,]\d+)?)\s*kJ\b/i);if(kj)out.energyKj=Number(kj[1].replace(',','.'));return out;}
+let v=Number(m[1].replace(/^0(?=\d)/,'0.').replace(',','.'));if(k!=='kcal')v*=units[m[2].toLowerCase()]/units[microFields[k]?.[1]||'g'];if(Number.isFinite(v)&&v>=0)if(!Object.hasOwn(out,k))out[k]=Number(v.toPrecision(8));}}const kj=text.match(/(?:^|\n)\s*(?:energie\b[^\n]*?)?(?<![\d.,])(\d+(?:[.,]\d+)?)\s*kJ\b/i);if(kj)out.energyKj=Number(kj[1].replace(',','.'));return out;}
 
 // Only restore a decimal when another value on the label corroborates it.
 function repairLabelValues(values, text, amount){
