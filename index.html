@@ -2467,8 +2467,10 @@ function rememberFamilyOps(){localStorage.setItem(familySeenKey,JSON.stringify([
 function familyPopup(message){const el=$('familySyncToast');el.textContent='🔔 '+message;el.hidden=false;clearTimeout(familyToastTimer);familyToastTimer=setTimeout(()=>{el.hidden=true},6500)}
 function checkFamilyChanges(ops,initial){
  const incoming=[];
+ const known=new Set(Object.entries(diaryServerState?.diary||diary||{}).flatMap(([date,day])=>(day.entries||[]).map(e=>date+'|'+e.id)));
  for(const op of ops||[]){if(!op?.opId||familySeen.has(op.opId))continue;
-  if(!initial&&op.type==='upsert'&&!familyOwn.has(op.opId)&&op.value?.name)incoming.push(op.value.name);
+  if(!initial&&op.type==='upsert'&&op.notify!==false&&!known.has(op.date+'|'+op.id)&&!familyOwn.has(op.opId)&&op.value?.name)incoming.push(op.value.name);
+  if(op.type==='upsert')known.add(op.date+'|'+op.id);
   familySeen.add(op.opId);
  }
  rememberFamilyOps();
@@ -2486,7 +2488,7 @@ function compactFamilySearch(){
 function state(){return {diary:normalize(diary),settings:{limit:$('limit').value,kcalGoal:$('kcalGoal').value,familySearch:compactFamilySearch()}}}
 function storeQueue(){localStorage.setItem(pendingKey,JSON.stringify(pending))}
 function operation(type,date,id,value){return {opId:uid(),type,date,id,value}}
-function diff(a,b){const ops=[];const ad=normalize(a?.diary),bd=normalize(b?.diary);for(const date of new Set([...Object.keys(ad),...Object.keys(bd)])){const old=ad[date]||{entries:[],closed:false},now=bd[date]||{entries:[],closed:false};const oldMap=new Map(old.entries.map(x=>[x.id,x])),newMap=new Map(now.entries.map(x=>[x.id,x]));for(const [id,x] of newMap)if(!oldMap.has(id)||JSON.stringify(oldMap.get(id))!==JSON.stringify(x))ops.push(operation('upsert',date,id,x));for(const id of oldMap.keys())if(!newMap.has(id))ops.push(operation('delete',date,id,null));if(old.closed!==now.closed)ops.push(operation('closed',date,'',now.closed))}if(JSON.stringify(a?.settings||{})!==JSON.stringify(b?.settings||{}))ops.push(operation('settings','','',b.settings));return ops}
+function diff(a,b){const ops=[];const ad=normalize(a?.diary),bd=normalize(b?.diary);for(const date of new Set([...Object.keys(ad),...Object.keys(bd)])){const old=ad[date]||{entries:[],closed:false},now=bd[date]||{entries:[],closed:false};const oldMap=new Map(old.entries.map(x=>[x.id,x])),newMap=new Map(now.entries.map(x=>[x.id,x]));for(const [id,x] of newMap)if(!oldMap.has(id)||JSON.stringify(oldMap.get(id))!==JSON.stringify(x))ops.push({...operation('upsert',date,id,x),notify:!oldMap.has(id)});for(const id of oldMap.keys())if(!newMap.has(id))ops.push(operation('delete',date,id,null));if(old.closed!==now.closed)ops.push(operation('closed',date,'',now.closed))}if(JSON.stringify(a?.settings||{})!==JSON.stringify(b?.settings||{}))ops.push(operation('settings','','',b.settings));return ops}
 function applyOp(s,op){if(op.type==='settings'){s.settings=op.value;return}if(!validDate(op.date))return;const d=s.diary[op.date]||(s.diary[op.date]={entries:[],closed:false});if(op.type==='closed'){d.closed=!!op.value;return}if(op.type==='delete'){d.entries=d.entries.filter(x=>x.id!==op.id);if(op.date<'2026-11-11'&&d.entries.length===0)delete s.diary[op.date];return}if(op.type==='upsert'&&op.value&&op.id){const idx=d.entries.findIndex(x=>x.id===op.id);if(idx<0)d.entries.push({...op.value,id:op.id});else d.entries[idx]={...op.value,id:op.id}}}
 function applyState(s){syncSuppress=true;try{diary=normalize(s.diary);if(s.settings){if(s.settings.familySearch){familySearch=familySearchMerge(familySearch,s.settings.familySearch);try{localStorage.setItem(familySearchKey,JSON.stringify(familySearch))}catch{}}$('limit').value=proteinLimitForDate(currentDate);$('kcalGoal').value=s.settings.kcalGoal??$('kcalGoal').value}localStorage.setItem(diaryKey,JSON.stringify(diary));localStorage.setItem(key,JSON.stringify({limit:$('limit').value,kcalGoal:$('kcalGoal').value}));loadDay(window.eiwitBrowsingDate?currentDate:localDate());totals();window.eiwitRefreshDashboardDate?.();if(!$('historyPage').hidden)renderHistory();if(document.activeElement===$('query'))showSuggestions()}finally{syncSuppress=false}}
 function scheduleSync(){if(!window.__juliaSyncBooted||syncSuppress||(!syncReady&&!syncToken))return;const now=state();if(!snapshot){snapshot=clone(now);localStorage.setItem(snapshotKey,JSON.stringify(snapshot));return}const ops=diff(snapshot,now);if(ops.length){ops.forEach(op=>familyOwn.add(op.opId));rememberFamilyOps();pending.push(...ops);storeQueue();snapshot=clone(now);localStorage.setItem(snapshotKey,JSON.stringify(snapshot))}if(syncReady){clearTimeout(syncTimer);syncTimer=setTimeout(syncCycle,350)}}
@@ -2538,8 +2540,8 @@ async function initialSync(){
  syncStatus('Gezamenlijk dagboek openen…');
  const remoteState=await fetchDiaryChanges(true);
  // A populated cloud diary is authoritative on first pairing; keep local safety copy.
- if(!snapshot){const local=state();if(Object.values(remoteState.diary).some(d=>d.entries.length)){localStorage.setItem('julia-lokaal-voor-overgang-v2',JSON.stringify(local));snapshot=clone(remoteState)}else{snapshot=clone({diary:{},settings:remoteState.settings});pending.push(...diff(snapshot,local));storeQueue()}}
- else{const unsent=diff(snapshot,state());if(unsent.length){pending.push(...unsent);storeQueue()}}
+ if(!snapshot){const local=state();if(Object.values(remoteState.diary).some(d=>d.entries.length)){localStorage.setItem('julia-lokaal-voor-overgang-v2',JSON.stringify(local));snapshot=clone(remoteState)}else{snapshot=clone({diary:{},settings:remoteState.settings});pending.push(...diff(snapshot,local).map(op=>({...op,notify:false})));storeQueue()}}
+ else{const unsent=diff(snapshot,state());if(unsent.length){pending.push(...unsent.map(op=>({...op,notify:false})));storeQueue()}}
  syncReady=true;const combined=clone(remoteState);for(const op of pending)applyOp(combined,op);
  applyState(combined);snapshot=clone(state());localStorage.setItem(snapshotKey,JSON.stringify(snapshot));
  syncStatus('Gekoppeld · automatisch synchroniseren');await syncCycle()
@@ -5801,7 +5803,7 @@ const oldFetch=smartFetch;smartFetch=async function(...args){return (await oldFe
 const oldChoose=choose;choose=function(p){const fresh=normalize(p);const result=oldChoose(fresh);if(selected&&!breadToppingPending&&selected.name===fresh.name){for(const k of fields){if(knownNutrient(fresh[k])&&(!knownNutrient(selected[k])||Number(selected[k])===0&&Number(fresh[k])>0||k==='energyKj'&&/jumbo|albert heijn|plus|picnic|lidl/i.test(fresh.store||''))){selected[k]=Number(fresh[k]);}}showSelectedNutrientInputs();calc();saveProductToLibrary(selected);}return result;};
 function placeholders(){if(!selected)return;for(const [k,id] of Object.entries(extraInputIds)){const el=document.getElementById(id);if(el){el.placeholder='0';if(!knownNutrient(selected[k])&&document.activeElement!==el)el.value='0';}}const btn=document.getElementById('zeroUnknownNutrition');if(btn)btn.hidden=true;for(const row of document.querySelectorAll('#calculator .mergedNutritionRow')){const input=row.querySelector('input'),out=row.querySelector('output');if(input&&out){const k=row.dataset.extraNutrition||Object.keys(extraInputIds).find(k=>extraInputIds[k]===input.id);if(k&&!knownNutrient(selected[k])&&document.activeElement!==input){input.value='0';out.textContent='0 '+(k==='energyKj'?'kJ':'g');input.title='Niet vermeld op etiket; nul als invoerhulp, niet bevestigd';}else if(k&&knownNutrient(selected[k]))input.title='';}}}
 const oldShow=showSelectedNutrientInputs;showSelectedNutrientInputs=function(){oldShow();placeholders();};
-const root=document.getElementById('calculator');if(root){const note=document.createElement('p');note.className='small';note.textContent='Onbekende vezels worden opgeslagen als 0 g. Andere niet gevonden waarden blijven zonder etiketbevestiging intern onbekend.';document.getElementById('nutrientLookupStatus')?.after(note);setInterval(placeholders,400);}
+const root=document.getElementById('calculator');if(root){const note=document.createElement('p');note.className='small';note.textContent='Onbekende vezels worden opgeslagen als 0 g. Andere niet gevonden waarden blijven zonder etiketbevestiging intern onbekend.';document.getElementById('nutrientLookupStatus')?.after(note);root.addEventListener("change",()=>queueMicrotask(placeholders));root.addEventListener("focusout",()=>queueMicrotask(placeholders));}
 })();
 </script>
 
@@ -5811,13 +5813,14 @@ const root=document.getElementById('calculator');if(root){const note=document.cr
 function backfill(){
  const all=Object.values(diary).flatMap(d=>d.entries||[]);for(const e of entries)if(!all.includes(e))all.push(e);
  const sources=[...all.map(repairRow).filter(Boolean),...productLibrary,...recentProducts];let changed=0;
- for(const e of all){const row=repairRow(e);if(!row)continue;const candidates=sources.filter(p=>repairSame(p,row));
+ const byName=new Map(),byCode=new Map();const add=(map,key,p)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(p)};for(const p of sources){add(byName,nutrientName(p.name),p);const code=productBarcode(p);if(code)add(byCode,code,p)}const fields=repairFields();
+ for(const e of all){if(fields.every(k=>knownNutrient(e[k])))continue;const row=repairRow(e);if(!row)continue;const candidates=[...new Set([...(byName.get(nutrientName(row.name))||[]),...(byCode.get(productBarcode(row))||[])])].filter(p=>repairSame(p,row));
  const codes=new Set(candidates.map(productBarcode).filter(Boolean));if(!productBarcode(row)&&codes.size>1)continue;
  for(const k of repairFields()){if(knownNutrient(e[k]))continue;const vals=candidates.filter(p=>knownNutrient(p[k])&&!p.microEstimated?.[k]).map(p=>Number(p[k]));if(!vals.length||Math.max(...vals)-Math.min(...vals)>Math.max(.00001,Math.max(...vals)*.02))continue;e[k]=Number((vals[0]*Number(e.g)/100).toFixed(8));changed++;}}
  for(const e of all){if(!knownNutrient(e.fiber)){e.fiber=0;changed++;}}
  if(changed){persist();totals();if(!$('historyPage').hidden)renderHistory();}return changed;
 }
-let pending=false;function run(){if(pending)return;pending=true;setTimeout(()=>{pending=false;backfill()},0)}
+let pending=false;function run(){if(pending)return;pending=true;setTimeout(()=>{const work=()=>{pending=false;backfill()};if(typeof requestIdleCallback==="function")requestIdleCallback(work,{timeout:5000});else work()},1500)}
 const originalPersist=persist;persist=function(...args){const result=originalPersist.apply(this,args);run();return result};
 const originalApply=applyState;applyState=function(...args){const result=originalApply.apply(this,args);run();return result};
 const originalHistorical=saveHistoricalChange;saveHistoricalChange=function(...args){const result=originalHistorical.apply(this,args);run();return result};
