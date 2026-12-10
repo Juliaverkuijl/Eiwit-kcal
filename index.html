@@ -688,7 +688,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .ownProductPhotoActions button { min-height: 44px; }
 #ownProductPhoto [hidden] { display: none !important; }
 </style>
-<style>#labPage .labMetricHistoryHead{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}#labPage .labMetricHistoryHead::-webkit-details-marker{display:none}#labPage .labMetricHistoryHead::before{content:"▸"}#labPage details[open]>.labMetricHistoryHead::before{content:"▾"}#labPage .labMetricHistoryHead button{margin-left:auto}#labPage .labMetricScroll{max-height: min(420px,55vh);overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-right:4px}</style><style>.macroMissing{display:block;color:#ff8585!important;font-size:11px!important;font-weight:600;white-space:normal;margin-top:3px;text-align:left}</style><style>.navinner{grid-template-columns:repeat(7,minmax(0,1fr))!important}</style></head><body><div id="photoViewer" hidden role="dialog" aria-modal="true" aria-label="Vergrote productfoto"><button type="button" id="photoViewerClose" aria-label="Sluiten">×</button><img id="photoViewerImage" alt="Vergrote productfoto"><div id="photoViewerCaption"></div></div><main class="wrap"><header class="top"><div><h1>🥑 Eiwit & Kcal</h1><p>Snel zoeken, berekenen en bijhouden</p></div><div class="header-badges"><span class="topchip">Julia’s dag</span><span class="topchip" id="connectionMini" role="status">☁ Controleren…</span></div></header>
+<style>#labPage .labMetricHistoryHead{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}#labPage .labMetricHistoryHead::-webkit-details-marker{display:none}#labPage .labMetricHistoryHead::before{content:"▸"}#labPage details[open]>.labMetricHistoryHead::before{content:"▾"}#labPage .labMetricHistoryHead button{margin-left:auto}#labPage .labMetricScroll{max-height: min(420px,55vh);overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-right:4px}</style><style>.macroMissing{display:block;color:#ff8585!important;font-size:11px!important;font-weight:600;white-space:normal;margin-top:3px;text-align:left}</style><style>.navinner{grid-template-columns:repeat(7,minmax(0,1fr))!important}</style><style>
+#energyFoodResults .energy-day{border:1px solid #8885;border-radius:12px;padding:0 10px;margin:8px 0}
+#energyFoodResults .energy-day>summary,
+#energyFoodResults .energy-meal>summary,
+#energyFoodResults .energy-explanation>summary{cursor:pointer;padding:10px 0;min-height:44px;box-sizing:border-box}
+#energyFoodResults .energy-line{display:inline-flex;vertical-align:middle;justify-content:space-between;align-items:baseline;gap:6px;width:calc(100% - 24px);font-size:.875rem}
+#energyFoodResults .energy-status{display:flex;flex-wrap:wrap;gap:2px 8px;padding-inline-start:18px;font-size:.75rem}
+#energyFoodResults .energy-bar{display:flex;height:8px;border-radius:8px;overflow:hidden;margin:2px 0 7px}
+#energyFoodResults .energy-breakdown{display:flex;flex-wrap:wrap;gap:4px 10px;list-style:none;padding:0;margin:6px 0 10px;font-size:.75rem}
+#energyFoodResults .energy-breakdown li{display:inline-flex;gap:4px;align-items:center;margin:0}
+#energyFoodResults .energy-breakdown::after{content:"kcal"}
+#energyFoodResults .energy-dot{width:7px;height:7px;border-radius:50%;flex:none}
+#energyFoodResults .energy-meal{border-top:1px solid #8884}
+#energyFoodResults .energy-meal p,#energyFoodResults .energy-explanation p{margin:0 0 8px;font-size:.8125rem}
+#energyFoodResults .energy-products{list-style:none;padding:0;margin:0 0 8px}
+#energyFoodResults .energy-products li{padding:5px 0;border-top:1px solid #8883;font-size:.8125rem;overflow-wrap:anywhere}
+#energyFoodResults .energy-products small{display:block}
+#energyFoodResults .energy-explanation{font-size:.8125rem}
+</style>
+</head><body><div id="photoViewer" hidden role="dialog" aria-modal="true" aria-label="Vergrote productfoto"><button type="button" id="photoViewerClose" aria-label="Sluiten">×</button><img id="photoViewerImage" alt="Vergrote productfoto"><div id="photoViewerCaption"></div></div><main class="wrap"><header class="top"><div><h1>🥑 Eiwit & Kcal</h1><p>Snel zoeken, berekenen en bijhouden</p></div><div class="header-badges"><span class="topchip">Julia’s dag</span><span class="topchip" id="connectionMini" role="status">☁ Controleren…</span></div></header>
 <section id="todayPage" class="page"><section class="card sync-disconnected" id="syncPanel"><div id="syncNotice" role="status" aria-live="polite"><strong id="syncHeadline">🔴 NIET GEKOPPELD</strong><span id="syncNoticeText">Deze telefoon deelt wijzigingen momenteel niet met Marit. Open hieronder om eenmalig te koppelen.</span></div><details id="syncDetails"><summary style="cursor:pointer;font-weight:700">☁ Synchronisatie met Marit <span id="syncIndicator" class="small">(niet gekoppeld)</span> <span id="pushHealthBadge" class="small" aria-live="polite">· 🔔 controleren…</span></summary><p class="small">Koppel deze telefoon één keer met de geheime gezinscode. Daarna synchroniseert het dagboek automatisch, zonder opnieuw inloggen. Je hoeft niet handmatig te synchroniseren. Beide telefoons kunnen tegelijk producten toevoegen.</p><label for="pairCode">Eenmalige koppelcode</label><input id="pairCode" type="password" autocomplete="off" placeholder="Geheime code (eenmalig)" style="width:100%"><div class="flex" style="margin-top:10px"><button id="syncConnect" type="button">Telefoon koppelen</button><button id="syncDisconnect" type="button" class="mutedbtn">Dit apparaat ontkoppelen</button></div><p id="syncStatus" class="small" aria-live="polite">Niet gekoppeld</p><div id="pushCard" style="margin-top:14px;padding-top:12px;border-top:1px solid #d9e6e2"><strong>🔔 Meldingen op beide telefoons</strong><p class="small">Ontvang een melding wanneer de ander voeding toevoegt, ook als de app gesloten is. Kies op elke telefoon wie deze gebruikt.</p><div class="flex" style="align-items:center;gap:8px;flex-wrap:wrap"><label for="pushDeviceName">Deze telefoon is van</label><select id="pushDeviceName" style="width:auto;min-width:130px"><option value="">Kies persoon</option><option value="Jeffrey">Jeffrey</option><option value="Marit">Marit</option></select><button id="pushEnable" type="button">Meldingen inschakelen</button></div><p id="pushStatus" class="small" role="status" aria-live="polite">Nog niet ingesteld op deze telefoon.</p><p class="small">De controle test de toestemming, pushregistratie en bereikbaarheid van de server. Of Apple een melding daadwerkelijk aflevert, kan alleen met een testmelding worden vastgesteld.</p></div></details></section><div id="familySyncToast" role="status" aria-live="polite" hidden></div><section class="card" id="day"><div class="dayHeading"><div><span class="dayEyebrow">DAGOVERZICHT</span><h2>Vandaag <span class="daytag" id="dateLabel"></span></h2></div><span class="dayHeadingIcon" aria-hidden="true">📊</span></div><div class="summaryTiles"><div class="summaryTile proteinTile"><span class="tileLabel">🥚 Eiwit gegeten</span><strong id="proteinBig">0,0 g</strong><span id="proteinRemaining"></span></div><div class="summaryTile kcalTile"><span class="tileLabel">🔥 Calorieën gegeten</span><strong id="kcalBig">0 kcal</strong><span id="kcalRemaining"></span></div></div><div id="todayHockeyAlert" class="today-hockey-alert" hidden aria-live="polite"></div><details class="extraNutrientsToggle"><summary>🥑 Overige voedingswaarden <span class="small">(vetten, suikers, koolhydraten)</span></summary><div class="grid extraNutrients"><div class="metric">🌾 Koolhydraten<strong id="carbBig">—</strong></div><div class="metric">🍬 Waarvan suikers<strong id="sugarBig">—</strong></div><div class="metric">🥑 Vetten<strong id="fatBig">—</strong></div></div><div id="allDailyNutrients" class="small" style="line-height:1.9"></div><p class="small" id="nutrientCoverage">Ontbrekende waarden worden niet als nul geteld.</p><p class="small">Vanaf nu kun je deze waarden bij nieuwe producten registreren. Eerdere dagen zonder waarden blijven onbekend; suikers zijn onderdeel van koolhydraten.</p></details><div class="progressBlock proteinProgress"><p id="proteinSummary"></p><div class="bar"><div id="proteinFill" class="fill"></div></div></div><div class="progressBlock kcalProgress"><p id="kcalSummary"></p><div class="bar"><div id="kcalFill" class="fill"></div></div></div><details><summary class="settingsline">⚙ Dagdoelen instellen</summary><div class="flex"><div><label for="limit">Eiwitlimiet (g)</label><input id="limit" type="number" min="0" step="0.1" value="20.5"/></div><div><label for="kcalGoal">Bestaand kcal-doel (historie)</label><input id="kcalGoal" type="number" min="0" step="1" value="1500"/></div></div></details></section><section class="card"><h2>Maaltijden</h2><div id="mealSections"></div><div id="undoEntryBar" hidden role="status" aria-live="polite" class="undo-entry"><span id="undoEntryText">Product verwijderd.</span><button type="button" id="undoEntryButton">↶ Ongedaan maken</button></div><details class="copyPanel"><summary><strong>📋 Maaltijd van een eerdere dag kopiëren</strong></summary><label for="copySourceDate">Kopieer vanaf datum</label><input type="date" id="copySourceDate"><div class="flex"><select id="copyMeal"><option value="ochtend">☀️ Ochtend</option><option value="middag">🥪 Middag</option><option value="avond">🌙 Avond</option></select><button type="button" id="copyYesterday">Maaltijd kopiëren</button></div><p class="small" id="copyStatus">Je kunt de gekopieerde hoeveelheden daarna aanpassen.</p></details></section><section class="card" id="closeDayCard"><div class="dayLockRow"><div><strong id="todayLockLabel">Dag ontgrendeld</strong><p class="small" id="todayLockHint">Schuif om de dag vast te zetten.</p></div><button type="button" id="todayLockSwitch" class="lockSwitch" role="switch" aria-checked="false" aria-label="Dag vergrendelen of ontgrendelen"><span class="lockKnob">🔓</span></button></div><button id="closeDay" class="mutedbtn" style="width:100%">Dag vergrendelen en opslaan</button><p class="small">Elke toevoeging wordt automatisch opgeslagen. Een nieuwe kalenderdag begint leeg.</p></section></section><section id="productPage" class="page" hidden><section class="card"><div class="productSectionHeading"><span class="stepBubble">1</span><div><h2>Product kiezen</h2><span>Zoek een product of kies een vaak gebruikt product.</span></div></div><label for="store">Supermarkt</label><select id="store"><option value="both">Alle supermarkten</option><option value="ah">Albert Heijn</option><option value="jumbo">Jumbo</option><option value="picnic">Picnic</option><option value="plus">PLUS</option><option value="lidl">Lidl</option></select><label for="query">Productnaam</label><div class="search"><div class="suggestWrap"><input id="query" aria-label="Zoek product" placeholder="Zoek product" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions"/><button id="clearQuery" type="button" aria-label="Zoektekst wissen" title="Zoektekst wissen" hidden>×</button><div id="suggestions" class="suggestions" role="listbox" hidden></div></div><button id="searchBtn">Zoeken</button></div><div class="flex" style="margin-top:9px;align-items:center;flex-wrap:wrap"><input id="supermarketUrl" type="url" placeholder="Plak een productlink van AH of Jumbo" aria-label="Productlink van Albert Heijn of Jumbo" style="flex:1;min-width:190px"><button type="button" id="supermarketUrlBtn" class="mutedbtn">Product ophalen</button></div><div class="flex" style="margin-top:9px;align-items:center;flex-wrap:wrap"><button id="scanBtn" type="button" class="mutedbtn">Barcode scannen</button><button id="barcodePhotoBtn" type="button" class="mutedbtn">🖼️ Barcodefoto kiezen</button><button id="barcodeLibraryBtn" type="button" class="mutedbtn">🖼️ Uit bibliotheek</button><input id="barcodeLibraryInput" type="file" accept="image/*" hidden aria-label="Barcodefoto uit bibliotheek"><input id="barcodePhotoInput" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" aria-label="Foto van barcode uploaden"><input id="barcodeManual" inputmode="numeric" autocomplete="off" placeholder="Of barcode invoeren" aria-label="Barcode invoeren" style="flex:1;min-width:150px"><button id="barcodeLookup" type="button" class="mutedbtn">Opzoeken</button></div><div class="productShortcuts"><button type="button" id="jumpFavorites">↻ Vaak gebruikt</button><button type="button" id="jumpRecent">🕘 Recent gebruikt</button></div><div id="scanArea" hidden style="margin-top:10px"><div class="ios-scan-view"><video id="scanVideo" autoplay muted playsinline hidden></video><div id="simpleBarcodeCamera" style="width:100%;min-height:220px;background:#101918;border-radius:10px;overflow:hidden"></div><div class="ios-scan-frame" aria-hidden="true" style="pointer-events:none"><span></span></div></div><p class="small" id="scanMessage">Richt de camera op de streepjescode.</p><div class="flex" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button id="scanTorch" type="button" class="mutedbtn" hidden>🔦 Lamp aan</button><button id="scanZoom" type="button" class="mutedbtn" hidden>🔍 Zoom 1×</button></div><button id="scanStop" type="button" class="mutedbtn">Camera sluiten</button></div><p id="status" class="small" aria-live="polite"></p><details class="quickPanel" id="quickPanel"><summary style="cursor:pointer;font-weight:750;color:#087e72">↻ Vaak en recent gebruikt <span id="quickCount" class="small"></span> · tik om uit te klappen</summary><div style="margin-top:10px"><div class="quickTabs"><button type="button" id="quickFav" class="active">↻ Vaak gebruikt</button><button type="button" id="quickRecent">🕘 Recent</button></div><div id="quickProducts"></div><p class="small">Vaak gebruikte en recente producten worden op dit apparaat bewaard.</p></div></details><div id="results"></div></section>
 <div id="historyEditingBanner" class="historyEditingBanner" hidden><strong id="historyEditingTitle"></strong><div class="small">Je voegt producten toe aan de gekozen datum. Bij een toekomstige datum is dit een planning, geen werkelijk gegeten voeding.</div><button type="button" id="historyEditingCancel">Terug naar Historie</button></div><section class="card" id="calculator" hidden><div class="productSectionHeading"><span class="stepBubble">2</span><div><h2>Hoeveelheid en voedingswaarden</h2><span>Kies gram of per stuk en voeg het product toe aan een maaltijd.</span></div></div><div class="selectedProductRow"><p id="chosen">Kies eerst een product.</p><button type="button" id="selectedFavorite" class="mutedbtn" hidden aria-pressed="false">↻ Vaak gebruikt</button></div>
 <div id="ownProductPhoto" hidden>
@@ -2625,16 +2644,75 @@ function renderEnergyFood(){
  add('small','Ook volledige etiketten geven geen zekerheid over verteringssnelheid. Schattingen uit eerdere producten tellen niet als bevestigde waarden.',audit);
  for(const d of current){const bad=d.a.filter(e=>issues(e).length);if(!bad.length)continue;const detail=add('details','',audit);add('summary',d.date+' · '+bad.length+' onvolledig',detail);for(const e of bad)add('p',(e.name||'Onbekend product')+' — '+issues(e).join(', '),detail)}
  add('h3','Dagelijks energieoverzicht');
- add('small','Alle actuele registraties per dag. Bij ontbrekende macro’s kan een overeenkomend eerder product als schatting dienen; de registratie blijft onvolledig en wordt niet gewijzigd. Snel en langzamer zijn indicatief; vet is apart. Open dagen zijn voorlopig.');
- for(const d of current.filter(d=>d.a.length)){
- const panel=add('details','');panel.style.cssText='border:1px solid #8885;border-radius:10px;padding:8px;margin:7px 0';
- const {v,missing}=aggregate(d.a);const delta=d.k===null?'onbekend':(d.k>=1500?'+':'')+fmtN(d.k-1500)+' kcal';
- add('summary',d.date+' · '+fmtN(d.k)+' kcal · '+delta+' · '+(d.closed?'afgesloten':'open')+(missing?' · ⚠ '+missing+' onvolledig':''),panel);
- const total=v.reduce((x,y)=>x+y,0);const bar=add('div','',panel);bar.style.cssText='display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0';if(total)v.forEach((z,i)=>{const el=add('div','',bar);el.style.cssText='width:'+100*z/total+'%;background:'+profileColors[i]});
- add('small',profileLabels.map((l,i)=>l+': '+fmtN(v[i])+' kcal').join(' · '),panel);
- add('p','Energie buiten eiwit: '+fmtN(d.non)+' kcal · '+d.a.length+' registraties · '+missing+' onvolledig',panel);
- const meals=['ochtend','middag','avond','overig'];for(const m of meals){const entries=d.a.filter(e=>meals.slice(0,3).includes(String(e.meal).toLowerCase())?String(e.meal).toLowerCase()===m:m==='overig');if(!entries.length)continue;const q=aggregate(entries);const k=sum(entries,'k');add('strong',m+' · '+fmtN(k)+' kcal'+(k!==null&&d.k>0?' · '+Math.round(k/d.k*100)+'%':''),panel);add('small',profileLabels.map((l,i)=>l+': '+fmtN(q.v[i])).join(' · ')+' kcal',panel).style.display='block';add('small',entries.map(e=>{const x=profile(e);return String(e.name||'Onbekend')+' ('+(x?profileLabels.filter((l,i)=>i<4&&x[i]>0).join(', ')||'geen bekende energiebron':'onvolledig')+')'}).join(' · '),panel).style.display='block';}
- const notes=[];if(d.k===null||missing)notes.push('Voedingswaarden onvolledig; profiel toont bekende bijdragen');if(!d.closed)notes.push('Open dag');else if(d.k!==null)notes.push(d.k<1400?'Onder 1.400 kcal':d.k<1500?'Onder dagdoel':'Dagdoel gehaald');if(d.non!==null&&d.p!==null&&d.non+4*d.p>0){const t=d.non+4*d.p;notes.push('KH '+Math.round(400*d.c/t)+'% · vet '+Math.round(900*d.f/t)+'%');}add('p',notes.join(' · '),panel);if(d===current.find(x=>x.a.length))panel.open=true;
+ const explanation=add('details','');explanation.className='energy-explanation';
+ add('summary','Toelichting bij de verdeling',explanation);
+ add('p','Snel en mogelijk langzamer zijn indicaties voor koolhydraten. Bij ontbrekende waarden kan een eerder product als schatting dienen. De registratie blijft dan onvolledig. Open dagen zijn voorlopig.',explanation);
+ const shortLabels=['Snel','Overige KH','Mogelijk langzamer','Vet','Eiwit'];
+ const showBreakdown=(values,parent)=>{
+  const list=add('ul','',parent);list.className='energy-breakdown';
+  values.forEach((value,i)=>{
+   const item=add('li','',list);
+   const dot=add('span','',item);dot.className='energy-dot';dot.style.background=profileColors[i];
+   add('span',shortLabels[i],item);
+   add('strong',fmtN(value),item);
+  });
+ };
+ const registeredDays=current.filter(d=>d.a.length);
+ const meals=['ochtend','middag','avond','overig'];
+ for(const [index,d] of registeredDays.entries()){
+  const panel=add('details','');panel.className='energy-day';panel.open=index===0;
+  const {v,missing}=aggregate(d.a);
+  const delta=d.k===null?'':(d.k>=1500?'+':'')+fmtN(d.k-1500)+' kcal t.o.v. doel';
+  const heading=add('summary','',panel);
+  const headline=add('span','',heading);headline.className='energy-line';
+  add('strong',d.date.split('-').reverse().join('-'),headline);
+  add('strong',fmtN(d.k)+' kcal',headline);
+  const status=add('span','',heading);status.className='energy-status';
+  add('span',[d.closed?'Afgesloten':'Open',delta].filter(Boolean).join(' · '),status);
+  if(missing)add('strong','⚠ '+missing+' onvolledig',status);
+  const total=v.reduce((x,y)=>x+y,0);
+  if(total>0){
+   const bar=add('div','',panel);bar.className='energy-bar';bar.setAttribute('aria-hidden','true');
+   v.forEach((value,i)=>{
+    const segment=add('span','',bar);segment.style.width=100*value/total+'%';segment.style.background=profileColors[i];
+   });
+  }
+  showBreakdown(v,panel);
+  for(const meal of meals){
+   const entries=d.a.filter(e=>{
+    const name=String(e.meal).toLowerCase();
+    return meals.includes(name)?name===meal:meal==='overig';
+   });
+   if(!entries.length)continue;
+   const k=sum(entries,'k'),q=aggregate(entries);
+   const detail=add('details','',panel);detail.className='energy-meal';
+   const label=add('summary','',detail);
+   const row=add('span','',label);row.className='energy-line';
+   add('strong',meal[0].toUpperCase()+meal.slice(1),row);
+   add('span',fmtN(k)+' kcal'+(k!==null&&d.k>0?' · '+Math.round(k/d.k*100)+'%':'')+(q.missing?' · ⚠ '+q.missing:''),row);
+   showBreakdown(q.v,detail);
+   const products=add('ul','',detail);products.className='energy-products';
+   for(const e of entries){
+    const x=profile(e),item=add('li','',products);
+    add('strong',String(e.name||'Onbekend product'),item);
+    const sources=x?profileLabels.filter((label,i)=>i<4&&x[i]>0):[];
+    const gaps=issues(e);
+    add('small',[
+     known(e,'k')?fmtN(e.k)+' kcal':'',
+     sources.join(', '),
+     gaps.length?'Onvolledig: '+gaps.join(', '):''
+    ].filter(Boolean).join(' · '),item);
+   }
+  }
+  const details=add('details','',panel);details.className='energy-meal';
+  add('summary','Dagdetails · '+d.a.length+' registraties',details);
+  add('p','Energie buiten eiwit: '+fmtN(d.non)+' kcal',details);
+  if(missing)add('p','Het profiel toont de bekende en geschatte bijdragen.',details);
+  if(d.closed&&d.k!==null)add('p',d.k<1400?'Onder 1.400 kcal':d.k<1500?'Onder dagdoel':'Dagdoel gehaald',details);
+  if(d.non!==null&&d.p!==null&&d.non+4*d.p>0){
+   const t=d.non+4*d.p;
+   add('p','KH '+Math.round(400*d.c/t)+'% · vet '+Math.round(900*d.f/t)+'%',details);
+  }
  }
  add('p','Bespreek veranderingen in energie, vet en koolhydraten naast glutamine, ammoniak en aminozuren. Overige koolhydraten zijn niet automatisch langzaam verteerbaar. Voeding alleen kan katabolisme niet uitsluiten. Volg bij ziekte of klachten het persoonlijke noodprotocol.');
 }
