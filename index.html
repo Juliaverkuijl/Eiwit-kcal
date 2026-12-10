@@ -2227,7 +2227,7 @@ function showSuggestions(){
  if(!q){hideSuggestions();return;}
  const candidates=localSearchCandidates(q,store);
  const best=orderedSearchProducts(candidates.map(x=>x.product),q);
- const ranked=best.map(p=>({product:p,priority:candidates.find(x=>sameSearchProduct(x.product,p))?.priority||0}));
+ const ranked=best.slice(0,30).map(p=>({product:p,priority:candidates.find(x=>sameSearchProduct(x.product,p))?.priority||0}));
  for(const {product:p,priority} of ranked.slice(0,30)){
    const b=document.createElement('button');b.type='button';b.className='suggestion';
    const t=document.createElement('span');t.textContent=(isOftenUsed(p)?'↻ ':p.diaryUsed?'✓ ':priority===4?'🕘 ':'🔎 ')+p.name;
@@ -2440,7 +2440,8 @@ $('scanBtn').onclick=async()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanActive)stopBarcodeCamera()});
 window.addEventListener('pagehide',stopBarcodeCamera);
 $('supermarketUrlBtn').onclick=async()=>{const url=$('supermarketUrl').value.trim();if(!url){$('status').textContent='Plak eerst een productlink van AH of Jumbo.';return}const btn=$('supermarketUrlBtn');btn.disabled=true;$('status').textContent='Productpagina ophalen…';try{const r=await fetch('/api/store-product?url='+encodeURIComponent(url));const d=await r.json();if(!r.ok||!d.product)throw Error(d.error||'Productgegevens niet gevonden');$('status').textContent='Product gevonden bij '+d.product.store+'. Controleer de waarden op de verpakking.';choose(d.product)}catch(e){$('status').textContent='Niet automatisch uit te lezen: '+e.message+' Je kunt het product handmatig toevoegen.'}finally{btn.disabled=false}};
-$('clearQuery').onclick=()=>{liveSuggestionRequest++;clearTimeout(liveSuggestionTimer);liveSuggestionProducts=[];smartSearchSequence++;$('searchBtn').disabled=false;$('query').value='';$('results').replaceChildren();$('status').textContent='';hideSuggestions();$('clearQuery').hidden=true;$('query').focus()};$('searchBtn').onclick=search;$('query').addEventListener('input',()=>{$('results').replaceChildren();$('status').textContent='';$('clearQuery').hidden=!$('query').value;liveSuggestionProducts=[];showSuggestions();scheduleLiveSuggestions()});$('query').addEventListener('focus',()=>{showSuggestions();});$('query').addEventListener('blur',()=>setTimeout(hideSuggestions,120));$('query').onkeydown=e=>{if(e.key==='Escape')hideSuggestions();if(e.key==='Enter'){e.preventDefault();search()}};$('store').addEventListener('change',()=>{liveSuggestionProducts=[];showSuggestions();scheduleLiveSuggestions()});loadDay();totals();calc();showPage('dashboard');document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureDate()});setInterval(ensureDate,60000);
+let localSuggestionTimer;
+$('clearQuery').onclick=()=>{clearTimeout(localSuggestionTimer);liveSuggestionRequest++;clearTimeout(liveSuggestionTimer);liveSuggestionProducts=[];smartSearchSequence++;$('searchBtn').disabled=false;$('query').value='';$('results').replaceChildren();$('status').textContent='';hideSuggestions();$('clearQuery').hidden=true;$('query').focus()};$('searchBtn').onclick=search;$('query').addEventListener('input',()=>{$('results').replaceChildren();$('status').textContent='';$('clearQuery').hidden=!$('query').value;liveSuggestionProducts=[];clearTimeout(localSuggestionTimer);localSuggestionTimer=setTimeout(()=>{if(document.activeElement===$('query'))showSuggestions()},180);scheduleLiveSuggestions()});$('query').addEventListener('focus',()=>{showSuggestions();});$('query').addEventListener('blur',()=>{clearTimeout(localSuggestionTimer);setTimeout(hideSuggestions,120)});$('query').onkeydown=e=>{if(e.key==='Escape')hideSuggestions();if(e.key==='Enter'){e.preventDefault();search()}};$('store').addEventListener('change',()=>{liveSuggestionProducts=[];showSuggestions();scheduleLiveSuggestions()});loadDay();totals();calc();showPage('dashboard');document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureDate()});setInterval(ensureDate,60000);
 
 // Cloudflare D1: one-time device pairing. The secret pairing code is NEVER stored on the device.
 window.__juliaSyncInitialized=true;
@@ -2522,7 +2523,7 @@ async function syncCycle(){
   }
   const base=await fetchDiaryChanges(false);
   const combined=clone(base);for(const op of pending)applyOp(combined,op);
-  applyState(combined);snapshot=clone(state());localStorage.setItem(snapshotKey,JSON.stringify(snapshot));
+  if(JSON.stringify(combined)!==JSON.stringify(snapshot)){applyState(combined);snapshot=clone(state());localStorage.setItem(snapshotKey,JSON.stringify(snapshot));}
   syncStatus(pending.length?'Wijzigingen worden opgeslagen':'Automatisch bijgewerkt');
  }catch(e){if(e.status===401){syncReady=false;syncStatus('Koppeling niet geldig. Eenmalig opnieuw koppelen.')}else syncStatus('Synchronisatie tijdelijk niet beschikbaar: '+e.message+' · gegevens bewaard op dit toestel')}
  finally{syncBusy=false;if(syncReady&&pending.length)setTimeout(syncCycle,4500)}
@@ -2544,7 +2545,7 @@ $('syncDisconnect').onclick=async()=>{if(!confirm('Alleen deze telefoon ontkoppe
 for(const day of Object.values(diary))if(Array.isArray(day?.entries))day.entries.forEach((e,i)=>{if(!e.id)e.id='legacy-'+Object.keys(diary).find(k=>diary[k]===day)+'-'+i});
 window.__juliaSyncBooted=true;
 if(syncToken)initialSync().catch(e=>syncStatus('Verbinding controleren: '+e.message));
-setInterval(()=>{if(syncReady)syncCycle()},45000);window.addEventListener('focus',()=>{if(syncReady)syncCycle()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncReady)syncCycle()});
+setInterval(()=>{if(syncReady&&!document.hidden)syncCycle()},45000);window.addEventListener('focus',()=>{if(syncReady)syncCycle()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncReady)syncCycle()});
 
 const connectionMini=$('connectionMini');if(connectionMini){const updateMini=()=>{const t=$('syncHeadline')?.textContent||$('syncStatus')?.textContent||'';connectionMini.textContent=t.includes('NIET GEKOPPELD')?'☁ Niet gekoppeld':t.includes('OFFLINE')?'☁ Offline':t.includes('GESYNCHRONISEERD')||t.includes('Gekoppeld')?'☁ Gekoppeld':'☁ '+(t.trim().slice(0,24)||'Controleren…')};new MutationObserver(updateMini).observe($('syncPanel'),{subtree:true,childList:true,characterData:true});updateMini();}
 // Analyse en groei: apart van het bestaande dagboek en zijn synchronisatie.
@@ -2953,7 +2954,7 @@ const juliaSharedStorage = (() => {
  async function cycle(){if(!syncReady||busy||!navigator.onLine)return;busy=true;labStatus();try{
   await restore;
   // Read authoritative lab version before sending queued data.
-  let preCursor=0,preLab;for(let page=0;page<100;page++){const pre=await req('GET',null,preCursor);for(const op of pre.ops||[])if(op.key===labKey)preLab=op.value;preCursor=pre.cursor??preCursor;if(!pre.hasMore)break;if(page===99)throw Error('Te veel gedeelde wijzigingen');}
+  let preCursor=sharedCursor,preLab=sharedRemote[labKey];for(let page=0;page<100;page++){const pre=await req('GET',null,preCursor);for(const op of pre.ops||[])if(op.key===labKey)preLab=op.value;preCursor=pre.cursor??preCursor;if(!pre.hasMore)break;if(page===99)throw Error('Te veel gedeelde wijzigingen');}
   if(preLab!==undefined){labRemoteCount=countLab(preLab);labRemoteEpoch=labEpoch(preLab);const local=read(labKey);if(labEpoch(preLab)>labEpoch(local)){queue=queue.filter(x=>x.key!==labKey);await refresh(labKey,normalizeLab(preLab));base[labKey]=read(labKey);await save();}}
   if(ready)await collect();else {const v=read(labKey);if(labEpoch(v)&&!same(v,base[labKey])){queue=queue.filter(x=>x.key!==labKey);queue.push({opId:crypto.randomUUID(),key:labKey,value:v});base[labKey]=v;await save()}}if(queue.length){const labOperation=queue.find(op=>op.key===labKey);
    const batch=labOperation?[labOperation]:queue.slice(0,20);
@@ -2979,7 +2980,7 @@ const juliaSharedStorage = (() => {
  window.juliaRefreshShared=async()=>{if(busy)return;await cycle()};
  window.juliaLabSyncInfo=labStatus;
  window.juliaPublishLab=async()=>{if(!syncReady||!navigator.onLine)throw Error('Geen actieve online koppeling');await restore;if(busy)throw Error('Synchronisatie bezig; probeer opnieuw');const local=read(labKey);if(!countLab(local))throw Error('Geen lokale uitslagen');if(!confirm('Alle '+countLab(local)+' lokale bloeduitslagen als nieuwe gezamenlijke versie publiceren? Andere bloeduitslagen worden vervangen.'))return;await cycle();if(lastError)throw Error(lastError);const epoch=Math.max(Date.now(),labEpoch(local)+1,(labRemoteEpoch||0)+1);const next={__lab_reset__:{epoch,deleted:true,custom:true}};for(const [k,v] of Object.entries(normalizeLab(local)))if(k!==labMarker)next[k]={...v,_labEpoch:epoch};await juliaSharedStorage.write([['julia-lab-sync-backup-v1',JSON.stringify(local)]]);await refresh(labKey,next);queue=queue.filter(x=>x.key!==labKey);queue.push({opId:crypto.randomUUID(),key:labKey,value:next});base[labKey]=next;await save();await cycle();if(lastError||labRemoteEpoch!==epoch||labRemoteCount!==countLab(next))throw Error(lastError||'Cloud heeft de nieuwe versie niet bevestigd');};
- setInterval(()=>{if(syncReady)cycle()},15000);
+ setInterval(()=>{if(syncReady&&!document.hidden)cycle()},30000);
  window.addEventListener('focus',()=>{if(syncReady)cycle()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncReady)cycle()});
  window.juliaSharedSyncStatus=()=>({ready,queued:queue.length,error:lastError});
