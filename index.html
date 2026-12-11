@@ -2639,7 +2639,19 @@ function renderEnergyFood(){
  metric('Energie buiten eiwit','non','kcal',null,null,null,valid.length?num(100*mn/meanOf(valid,'k'))+'% van geregistreerde energie (vergelijkbare dagen)':'Geen vastgestelde OTC-grens');
  const weights=growthMeasurements.filter(m=>Number(m.weight)>0&&m.date<=end).sort((a,b)=>b.date.localeCompare(a.date));if(weights.length&&mk!==null){const w=weights[0];const r=add('div','',summary);r.style.cssText='display:flex;justify-content:space-between;font-size:13px;padding:6px 0';add('strong','Energie per kg lichaamsgewicht',r);add('strong',num(mk/Number(w.weight),1)+' kcal/kg',r);add('small','Gewicht: '+num(Number(w.weight),1)+' kg ('+w.date+')',summary);}
  add('small','Algemene referenties bij 1.500 kcal, geen OTC-veiligheidsgrenzen. Historische eiwitlimieten verschillen; vergelijk perioden met aandacht voor ontbrekende dagen.',summary);
- root.replaceChildren(summary);
+ const duration= document.createElement('section');duration.style.cssText=summary.style.cssText;
+ add('h3','Korte en langdurige energie',duration);
+ const eligible=ds=>ds.filter(d=>d.k!==null&&d.k>0&&d.other!==null&&d.f!==null&&d.p!==null);
+ const nowEnergy=eligible(closed),oldEnergy=eligible(previous);
+ add('small',`${nowEnergy.length}/${closed.length} volledige dagen · vorige ${oldEnergy.length}/${previous.length}`,duration);
+ for(const [label,key,factor,color] of [['Suikers · indicatief sneller','s',4,'#6294c9'],['Overige koolhydraten · wisselende duur','other',4,'#79b6a2'],['Vetten · aanvullende energie','f',9,'#d5a34b'],['Eiwitten','p',4,'#929292']]){
+ const v=nowEnergy.length?factor*meanOf(nowEnergy,key):null,old=oldEnergy.length?factor*meanOf(oldEnergy,key):null;
+ const row=add('div','',duration);row.style.cssText='display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px';add('strong',label,row);add('strong',v===null?'—':num(v)+' kcal',row);
+ if(v!==null){const track=add('div','',duration);track.style.cssText='height:7px;background:#8883;border-radius:6px;overflow:hidden;margin:5px 0';const bar=add('div','',track);bar.style.cssText=`height:100%;width:${Math.min(100,100*v/meanOf(nowEnergy,'k'))}%;background:${color}`;}
+ const sub=add('div','',duration);sub.style.cssText='display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px';add('span',v===null?'Onvoldoende gegevens':num(100*v/meanOf(nowEnergy,'k'))+'% van geregistreerde kcal',sub);add('span',v===null||old===null?'Vorige: onvoldoende gegevens':`Vorige ${num(old)} · ${signed(v-old)} kcal${old>0?' ('+signed(100*(v-old)/old,1)+'%)':''}`,sub);
+ }
+ add('small','Indicatieve verdeling, geen gemeten energieduur. Overige koolhydraten kunnen ook snel worden opgenomen; vetten zijn aanvullende energie. Geen voorspelling van katabolisme. Macro-energie kan afwijken van etiketenergie.',duration);
+ root.replaceChildren(summary,duration);
  if(fallback)add('small','Getoond tot laatste geregistreerde dag: '+latest,summary);
  if(!recorded.length)add('small','Geen geladen dagboekregistraties. Controleer synchronisatie.',summary);
  return;
