@@ -2645,12 +2645,6 @@ function renderEnergyFood(){
  const eligible=ds=>ds.filter(d=>d.k!==null&&d.k>0&&d.other!==null&&d.f!==null&&d.p!==null);
  const nowEnergy=eligible(closed),oldEnergy=eligible(previous);
  add('small',`${nowEnergy.length}/${closed.length} volledige dagen · vorige ${oldEnergy.length}/${previous.length}`,duration);
- for(const [label,key,factor,color] of [['Suikers · indicatief sneller','s',4,'#6294c9'],['Overige koolhydraten · wisselende duur','other',4,'#79b6a2'],['Vetten · aanvullende energie','f',9,'#d5a34b'],['Eiwitten','p',4,'#929292']]){
- const v=nowEnergy.length?factor*meanOf(nowEnergy,key):null,old=oldEnergy.length?factor*meanOf(oldEnergy,key):null;
- const row=add('div','',duration);row.style.cssText='display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px';add('strong',label,row);add('strong',v===null?'—':num(v)+' kcal',row);
- if(v!==null){const track=add('div','',duration);track.style.cssText='height:7px;background:#8883;border-radius:6px;overflow:hidden;margin:5px 0';const bar=add('div','',track);bar.style.cssText=`height:100%;width:${Math.min(100,100*v/meanOf(nowEnergy,'k'))}%;background:${color}`;}
- const sub=add('div','',duration);sub.style.cssText='display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px';add('span',v===null?'Onvoldoende gegevens':num(100*v/meanOf(nowEnergy,'k'))+'% van geregistreerde kcal',sub);add('span',v===null||old===null?'Vorige: onvoldoende gegevens':`Vorige ${num(old)} · ${signed(v-old)} kcal${old>0?' ('+signed(100*(v-old)/old,1)+'%)':''}`,sub);
- }
  const signal=add('section','',summary);summary.prepend(signal);signal.style.cssText='border-bottom:1px solid #8885;padding:8px 0;margin-bottom:10px;font-size:13px';
  const enough=nowEnergy.length>=Math.ceil(n/2), energy=meanOf(nowEnergy,'k'), fat=meanOf(nowEnergy,'f'), carbs=meanOf(nowEnergy,'c');
  const lowDays=closed.filter(d=>d.k!==null&&d.k<1400), underDays=closed.filter(d=>d.k!==null&&d.k<1500);
@@ -2681,95 +2675,23 @@ function renderEnergyFood(){
  const aggregate=a=>{const v=[0,0,0,0,0];let missing=0;for(const e of a){const x=profile(e);if(!x||x.some(z=>z===null)||!['carbs','sugar','fat','p','k'].every(k=>known(e,k)))missing++;if(x)x.forEach((z,i)=>{if(z!==null)v[i]+=z});else{if(known(e,'fat'))v[3]+=9*e.fat;if(known(e,'p'))v[4]+=4*e.p}}return {v,missing}};
  const requiredEnergy=['k','p','carbs','sugar','fat'];const energyNames={k:'kcal',p:'eiwit',carbs:'koolhydraten',sugar:'suikers',fat:'vet'};
  const issues=e=>{const out=requiredEnergy.filter(k=>!known(e,k)).map(k=>energyNames[k]);if(known(e,'sugar')&&known(e,'carbs')&&e.sugar>e.carbs)out.push('suikers hoger dan koolhydraten');return out};
- const profiles=add('details','',duration);add('summary','Productprofielen en langdurige energie',profiles);
  const profileDays=nowEnergy.filter(d=>d.a.every(e=>issues(e).length===0&&profile(e)&&profile(e).every(v=>v!==null)));
  const oldProfileDays=oldEnergy.filter(d=>d.a.every(e=>issues(e).length===0&&profile(e)&&profile(e).every(v=>v!==null)));
  const profileMean=ds=>ds.length?aggregate(ds.flatMap(d=>d.a)).v.map(v=>v/ds.length):null;
  const pv=profileMean(profileDays),ov=profileMean(oldProfileDays);
- add('small',profileDays.length+'/'+n+' volledige dagen · vorige '+oldProfileDays.length,profiles);
- if(pv){for(let i=0;i<5;i++)add('p',profileLabels[i]+': '+num(pv[i])+' kcal/dag'+(ov?' · verschil '+signed(pv[i]-ov[i])+' kcal':''),profiles);if(enough&&profileDays.length>=Math.ceil(n/2)&&oldProfileDays.length>=Math.ceil(n/2)&&ov&&pv[0]>ov[0]&&pv[2]+pv[3]<ov[2]+ov[3])add('p','⚠ Meer indicatief snelle energie en minder mogelijk langzamere koolhydraten plus vet. Bespreek de verdeling met de diëtist.',profiles);}
- add('small','Naamherkenning is indicatief; onbekend zetmeel blijft wisselend. Geen minimum voor langdurige energie vastgesteld.',profiles);
- const allEntries=current.flatMap(d=>d.a), incomplete=allEntries.filter(e=>issues(e).length), uncertain=allEntries.filter(e=>{const x=profile(e);return !x||x[1]>0});
- const audit=add('details','');root.append(audit);audit.style.cssText='border:1px solid #8885;border-radius:10px;padding:8px;margin:8px 0';audit.open=false;
- add('summary',!allEntries.length?'Geen registraties beschikbaar':(incomplete.length?'⚠ Voedingsanalyse onvolledig':'✓ Kernwaarden aanwezig')+' · '+(allEntries.length-incomplete.length)+'/'+allEntries.length+' registraties volledig',audit);
- add('p',allEntries.length+' registraties beoordeeld · '+incomplete.length+' met ontbrekende of tegenstrijdige kernwaarden · '+uncertain.length+' met wisselend of onbekend koolhydraatprofiel',audit);
- add('small','Ook volledige etiketten geven geen zekerheid over verteringssnelheid. Schattingen uit eerdere producten tellen niet als bevestigde waarden.',audit);
- for(const d of current){const bad=d.a.filter(e=>issues(e).length);if(!bad.length)continue;const detail=add('details','',audit);add('summary',d.date+' · '+bad.length+' onvolledig',detail);for(const e of bad)add('p',(e.name||'Onbekend product')+' — '+issues(e).join(', '),detail)}
- add('h3','Dagelijks energieoverzicht').style.marginBottom='4px';
- const explanation=add('details','');explanation.className='energy-explanation';
- add('summary','Toelichting bij de verdeling',explanation);
- add('p','Snel en mogelijk langzamer zijn indicaties voor koolhydraten. Bij ontbrekende waarden kan een eerder product als schatting dienen. De registratie blijft dan onvolledig. Open dagen zijn voorlopig.',explanation);
- const shortLabels=['Snel','Overige KH','Mogelijk langzamer','Vet','Eiwit'];
- const sugarText=value=>value===null?'Suikers onbekend':'Suikers '+value.toLocaleString('nl-NL',{maximumFractionDigits:1})+' g';
- const showBreakdown=(values,parent)=>{
-  const list=add('ul','',parent);list.className='energy-breakdown';
-  values.forEach((value,i)=>{
-   const item=add('li','',list);
-   const dot=add('span','',item);dot.className='energy-dot';dot.style.background=profileColors[i];
-   add('span',shortLabels[i],item);
-   add('strong',fmtN(value),item);
-  });
- };
- const registeredDays=current.filter(d=>d.a.length);
- const meals=['ochtend','middag','avond','overig'];
- for(const [index,d] of registeredDays.entries()){
-  const panel=add('details','');panel.className='energy-day';panel.open=index===0;
-  const {v,missing}=aggregate(d.a);
-  const delta=d.k===null?'':(d.k>=1500?'+':'')+fmtN(d.k-1500)+' kcal t.o.v. doel';
-  const heading=add('summary','',panel);
-  const headline=add('span','',heading);headline.className='energy-line';
-  add('strong',d.date.split('-').reverse().join('-'),headline);
-  add('strong',fmtN(d.k)+' kcal',headline);
-  const status=add('span','',heading);status.className='energy-status';
-  add('span',[d.closed?'Afgesloten':'Open',delta].filter(Boolean).join(' · '),status);
-  add('span',sugarText(d.s),status);
-  if(missing)add('strong','⚠ '+missing+' onvolledig',status);
-  const total=v.reduce((x,y)=>x+y,0);
-  if(total>0){
-   const bar=add('div','',panel);bar.className='energy-bar';bar.setAttribute('aria-hidden','true');
-   v.forEach((value,i)=>{
-    const segment=add('span','',bar);segment.style.width=100*value/total+'%';segment.style.background=profileColors[i];
-   });
-  }
-  if(d.closed&&d.k!==null&&d.k<1500)add('p','⚠ Onder energiedoel: '+fmtN(1500-d.k)+' kcal. Geen bewijs van katabolisme.',panel);
-  showBreakdown(v,panel);
-  for(const meal of meals){
-   const entries=d.a.filter(e=>{
-    const name=String(e.meal).toLowerCase();
-    return meals.includes(name)?name===meal:meal==='overig';
-   });
-   if(!entries.length){if(meal!=='overig'&&d.closed)add('small','⚠ Geen registratie voor '+meal+'; controleer energieverdeling.',panel);continue;}
-   const k=sum(entries,'k'),q=aggregate(entries);
-   const detail=add('details','',panel);detail.className='energy-meal';
-   const label=add('summary','',detail);
-   const row=add('span','',label);row.className='energy-line';
-   add('strong',meal[0].toUpperCase()+meal.slice(1),row);
-   add('span',fmtN(k)+' kcal'+(k!==null&&d.k>0?' · '+Math.round(k/d.k*100)+'%':'')+(q.missing?' · ⚠ '+q.missing:''),row);
-   showBreakdown(q.v,detail);
-   const products=add('ul','',detail);products.className='energy-products';
-   for(const e of entries){
-    const x=profile(e),item=add('li','',products);
-    add('strong',String(e.name||'Onbekend product'),item);
-    const sources=x?profileLabels.filter((label,i)=>i<4&&x[i]>0):[];
-    const gaps=issues(e);
-    add('small',[
-     known(e,'k')?fmtN(e.k)+' kcal':'',
-     sources.join(', '),
-     gaps.length?'Onvolledig: '+gaps.join(', '):''
-    ].filter(Boolean).join(' · '),item);
-   }
-  }
-  const details=add('details','',panel);details.className='energy-meal';
-  add('summary','Dagdetails · '+d.a.length+' registraties',details);
-  add('p','Energie buiten eiwit: '+fmtN(d.non)+' kcal',details);
-  if(missing)add('p','Het profiel toont de bekende en geschatte bijdragen.',details);
-  if(d.closed&&d.k!==null)add('p',d.k<1400?'Onder 1.400 kcal':d.k<1500?'Onder dagdoel':'Dagdoel gehaald',details);
-  if(d.non!==null&&d.p!==null&&d.non+4*d.p>0){
-   const t=d.non+4*d.p;
-   add('p','KH '+Math.round(400*d.c/t)+'% · vet '+Math.round(900*d.f/t)+'%',details);
-  }
+ add('small',`Productanalyse: ${profileDays.length}/${n} dagen · vorige ${oldProfileDays.length}/${n}`,duration);
+ const total=meanOf(profileDays,'k');
+ for(let i=0;i<5;i++){
+ const row=add('div','',duration);row.style.cssText='display:flex;justify-content:space-between;margin-top:10px;font-size:13px';add('strong',profileLabels[i],row);add('strong',pv?num(pv[i])+' kcal/dag':'—',row);
+ if(pv&&total>0){const track=add('div','',duration);track.style.cssText='height:7px;background:#8883;border-radius:6px;overflow:hidden';const bar=add('div','',track);bar.style.cssText=`height:100%;width:${Math.min(100,100*pv[i]/total)}%;background:${profileColors[i]}`;}
+ add('small',pv?num(100*pv[i]/total)+'% van kcal · '+(ov?'vorige '+num(ov[i])+' kcal · '+signed(pv[i]-ov[i])+' kcal':'geen vorige vergelijking'):'Onvoldoende gegevens',duration);
  }
- add('p','Bespreek veranderingen in energie, vet en koolhydraten naast glutamine, ammoniak en aminozuren. Overige koolhydraten zijn niet automatisch langzaam verteerbaar. Voeding alleen kan katabolisme niet uitsluiten. Volg bij ziekte of klachten het persoonlijke noodprotocol.');
+ if(pv&&ov&&profileDays.length>=Math.ceil(n/2)&&oldProfileDays.length>=Math.ceil(n/2)&&pv[0]>ov[0]&&pv[2]+pv[3]<ov[2]+ov[3])add('p','⚠ Meer snelle energie en minder mogelijk langzamere koolhydraten plus vet dan vorige periode. Beoordeel de energiebronnen met de diëtist.',signal);
+ if(pv&&pv[2]===0)add('p','Geen mogelijk langzamere koolhydraten herkend; dit bewijst geen tekort.',duration);
+ add('small','Geen vastgestelde OTC-minimumwaarde voor snelle of langdurige energie. Overige koolhydraten hebben een onbekende of wisselende verteringsduur.',duration);
+ const entries=closed.flatMap(d=>d.a), incomplete=entries.filter(e=>issues(e).length).length;
+ add('small',`${incomplete} van ${entries.length} registraties met ontbrekende of tegenstrijdige kernwaarden. Open dagen tellen niet mee.`,duration);
+
 }
 
 document.getElementById('energyRun').addEventListener('click',async()=>{renderEnergyFood();try{await window.juliaRefreshDiary?.()}finally{renderEnergyFood()}});
