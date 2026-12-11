@@ -6,7 +6,8 @@ export async function onRequestPost({request, env}) {
   const origin = new URL(request.url).origin;
   if (request.headers.get('Origin') !== origin) return json({error: 'Ongeldige herkomst.'}, 403);
   const authorization = request.headers.get('Authorization');
-  if (!authorization?.startsWith('Bearer ')) return json({error: 'Koppel eerst dit toestel.'}, 401);
+  const token = (authorization || '').replace(/^Bearer\s+/i, '');
+  if (!/^[a-f0-9]{64}$/.test(token)) return json({error: 'Koppel eerst dit toestel.'}, 401);
   if (!env.SCAVIO_API_KEY) return json({error: 'SCAVIO_API_KEY ontbreekt in Cloudflare.'}, 503);
 
   let body;
@@ -23,16 +24,22 @@ export async function onRequestPost({request, env}) {
     return json({error: 'Ongeldige zoekopdracht.'}, 400);
   }
 
+  // Validate the device against the same D1 table and token hash used by diary.js.
+  if (!env.DB || !env.DIARY_SECRET) {
+    return json({error: 'De Cloudflare-dagboekdatabase of DIARY_SECRET ontbreekt.'}, 503);
+  }
   try {
-    // Reuse the existing family device authentication.
-    const auth = await fetch(origin + '/api/diary?after=0', {
-      headers: {Authorization: authorization}, redirect: 'error',
-      signal: AbortSignal.timeout(10000)
-    });
-    const valid = auth.ok && auth.headers.get('Content-Type')?.includes('application/json');
-    await auth.body?.cancel();
-    if (!valid) return json({error: 'Koppel dit toestel opnieuw.'}, 401);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.DIARY_SECRET + ':' + token));
+    const hash = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, '0')).join('');
+    const device = await env.DB.prepare(
+      'SELECT token_hash FROM diary_devices WHERE token_hash=? AND revoked=0 AND expires_at>?'
+    ).bind(hash, new Date().toISOString()).first();
+    if (!device) return json({error: 'Koppel dit toestel opnieuw.'}, 401);
+  } catch {
+    return json({error: 'De controle van de gekoppelde telefoon is mislukt (D1).'}, 503);
+  }
 
+  try {
     const response = await fetch('https://api.scavio.dev/api/v1/' + store + '/' + action, {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(180000),
       headers: {Authorization: 'Bearer ' + env.SCAVIO_API_KEY, 'Content-Type': 'application/json'},
@@ -42,7 +49,7 @@ export async function onRequestPost({request, env}) {
       const message = response.status === 429 ? 'Scavio: aanvraaglimiet bereikt. Probeer later opnieuw.'
         : response.status === 401 ? 'Scavio accepteert de API-sleutel niet.'
         : response.status === 402 ? 'Scavio: onvoldoende credits.'
-        : 'De supermarktgegevens zijn tijdelijk niet beschikbaar.';
+        : 'Scavio antwoordde met HTTP ' + response.status + '. Probeer het later opnieuw.';
       return json({error: message}, 502);
     }
     const {data} = await response.json();
@@ -58,7 +65,8 @@ export async function onRequestPost({request, env}) {
       title: data.title, brand: data.brand, quantity: data.size, barcode: data.gtin13,
       url: data.url, image: data.image, nutrition: data.nutrition
     }});
-  } catch {
-    return json({error: 'Het ophalen van supermarktgegevens is niet gelukt.'}, 502);
+  } catch (error) {
+    const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    return json({error: timeout ? 'Scavio reageert niet op tijd.' : 'Cloudflare kan Scavio niet bereiken of het antwoord verwerken.'}, 502);
   }
 }
