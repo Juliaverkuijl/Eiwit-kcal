@@ -2205,7 +2205,7 @@ document.addEventListener('pointerdown',event=>{
 const riceTemplateProduct={name:'Rijst',brand:'Zelf ingevoerd',store:'Handmatig',protein:null,kcal:130,sugar:0.1,fat:0.3,carbs:28,nutritionSource:'Door gebruiker opgegeven waarden per 100 gram'};
 const terraDessertProduct={name:'AH Terra Plantaardige dessert cheesecake bes',brand:'AH Terra',store:'Albert Heijn',code:'8718907832274',quantity:'100 g',protein:0.6,kcal:261,fat:11,satFat:8.5,unsatFat:2.8,carbs:39,sugar:18,fiber:1.9,salt:0.13,portion:{grams:100,source:'portie',verified:true},verifiedStorePage:true,nutritionSource:'Albert Heijn productpagina wi515724',url:'https://www.ah.nl/producten/product/wi515724/plantaardig-dessert-cheesecake-bes'};
 function terraDessertQuery(q){const v=smartNormalize(q);return /plantaardig(?:e)?\s+(?:toetje|toetjes|dessert)/.test(v)||/terra/.test(v)&&/(dessert|cheesecake|plantaardig)/.test(v)||/cheesecake/.test(v)&&/(bes|plantaardig)/.test(v);}
-const featuredSearchProducts=[{name:"AH Terra Plantaardige grillworst",brand:"AH Terra",store:"Albert Heijn",protein:8.3,kcal:163,fat:null,carbs:null,sugar:null,satFat:null,fiber:null,salt:null,nutritionSource:"AH-waarden uit eerder productonderzoek; controleer verpakking"},{name:"Haribo Lovers",brand:"Haribo",code:"4001686370902",barcode:"4001686370902",quantity:"150 g",protein:6.9,kcal:346,fat:0.5,satFat:0.1,carbs:78,sugar:55,salt:0.06,nutritionSource:"Etiket op door gebruiker aangeleverde foto (vet en verzadigd vet zijn bovengrenzen)"},{name:'Tastino Mini saucijzenbroodjes',brand:'Tastino',store:'Lidl',quantity:'300 g (15 stuks)',protein:8.7,kcal:359,fat:24.3,satFat:11.7,carbs:25.6,sugar:0.8,fiber:1.3,salt:1.42,portion:{grams:20,source:'stuk',verified:true},servingsCount:15,verifiedStorePage:true,nutritionSource:'Etiket op door gebruiker aangeleverde foto (15 stuks van 20 g; per 100 g)'}, {name:'AH Reep melk',brand:'AH',store:'Albert Heijn',quantity:'200 g',protein:5.2,kcal:539,fat:31,satFat:19,unsatFat:11,carbs:59,sugar:58,fiber:1.6,salt:0.15,portion:{grams:6.3,source:'stuk',verified:true},verifiedStorePage:true,nutritionSource:'Voedingswaardetabel op door gebruiker aangeleverde AH-verpakking (per 100 g)'}, {name:'IJshoorntje (ijshoorn)',brand:'Handmatig',store:'Handmatig',protein:11,kcal:396,carbs:78,sugar:2.3,fat:3.8,salt:0.4,nutritionSource:'Door gebruiker ingevoerde voedingswaarden per 100 gram'}, {name:'Ontbijtkoek Picnic',brand:'Zelf ingevoerd',store:'Handmatig',protein:2.8,kcal:294,fat:1,sugar:38,carbs:66,portion:{grams:26,source:'stuk',verified:true},nutritionSource:'Door gebruiker ingevoerde voedingswaarden'}, {name:'Biologische Sinaasappelsap',brand:'Dagboek',store:'Dagboek',protein:0.7,kcal:43,fat:0.2,sugar:9,carbs:9,nutritionSource:'Door gebruiker gecontroleerde voedingswaarden'}, {name:'Tomatenketchup',brand:'Albert Heijn',store:'Albert Heijn',protein:1.2,kcal:87,fat:0,sugar:15,carbs:20,nutritionSource:'Door gebruiker gecontroleerde voedingswaarden'}, {name:'Picnic Kaas plantaardige plakken',brand:'Picnic',store:'Picnic',quantity:'200 g',protein:0.1,kcal:269,fat:21,sugar:0.1,carbs:19,portion:{grams:25,source:'stuk'},nutritionSource:'Door gebruiker ingevoerde voedingswaarden'}, {name:'Lekker Vrij van Gluten Bruin',brand:'Jumbo',store:'Jumbo',quantity:'500 g',protein:3.9,kcal:220,fat:4.8,sugar:3.6,carbs:37.1,servingsCount:12,nutritionSource:'Jumbo productpagina (door gebruiker gecontroleerd)'}];
+const featuredSearchProducts=[{name:'AH Excellent Kerstkransjes mix',brand:'AH Excellent',store:'Albert Heijn',code:'8718265086074',barcode:'8718265086074',quantity:'200 g',protein:5.1,kcal:495,fat:22,satFat:14,unsatFat:7.5,carbs:68,sugar:38,fiber:2.5,salt:0.75,portion:{grams:11,source:'stuk',verified:true},servingsCount:18,verifiedStorePage:true,nutritionSource:'Albert Heijn productpagina wi170979; exact GTIN en 11 g per kransje op etiket',url:'https://www.ah.nl/producten/product/wi170979/ah-excellent-kerstkransjes-mix'}, {name:"AH Terra Plantaardige grillworst",brand:"AH Terra",store:"Albert Heijn",protein:8.3,kcal:163,fat:null,carbs:null,sugar:null,satFat:null,fiber:null,salt:null,nutritionSource:"AH-waarden uit eerder productonderzoek; controleer verpakking"},{name:"Haribo Lovers",brand:"Haribo",code:"4001686370902",barcode:"4001686370902",quantity:"150 g",protein:6.9,kcal:346,fat:0.5,satFat:0.1,carbs:78,sugar:55,salt:0.06,nutritionSource:"Etiket op door gebruiker aangeleverde foto (vet en verzadigd vet zijn bovengrenzen)"},{name:'Tastino Mini saucijzenbroodjes',brand:'Tastino',store:'Lidl',quantity:'300 g (15 stuks)',protein:8.7,kcal:359,fat:24.3,satFat:11.7,carbs:25.6,sugar:0.8,fiber:1.3,salt:1.42,portion:{grams:20,source:'stuk',verified:true},servingsCount:15,verifiedStorePage:true,nutritionSource:'Etiket op door gebruiker aangeleverde foto (15 stuks van 20 g; per 100 g)'}, {name:'AH Reep melk',brand:'AH',store:'Albert Heijn',quantity:'200 g',protein:5.2,kcal:539,fat:31,satFat:19,unsatFat:11,carbs:59,sugar:58,fiber:1.6,salt:0.15,portion:{grams:6.3,source:'stuk',verified:true},verifiedStorePage:true,nutritionSource:'Voedingswaardetabel op door gebruiker aangeleverde AH-verpakking (per 100 g)'}, {name:'IJshoorntje (ijshoorn)',brand:'Handmatig',store:'Handmatig',protein:11,kcal:396,carbs:78,sugar:2.3,fat:3.8,salt:0.4,nutritionSource:'Door gebruiker ingevoerde voedingswaarden per 100 gram'}, {name:'Ontbijtkoek Picnic',brand:'Zelf ingevoerd',store:'Handmatig',protein:2.8,kcal:294,fat:1,sugar:38,carbs:66,portion:{grams:26,source:'stuk',verified:true},nutritionSource:'Door gebruiker ingevoerde voedingswaarden'}, {name:'Biologische Sinaasappelsap',brand:'Dagboek',store:'Dagboek',protein:0.7,kcal:43,fat:0.2,sugar:9,carbs:9,nutritionSource:'Door gebruiker gecontroleerde voedingswaarden'}, {name:'Tomatenketchup',brand:'Albert Heijn',store:'Albert Heijn',protein:1.2,kcal:87,fat:0,sugar:15,carbs:20,nutritionSource:'Door gebruiker gecontroleerde voedingswaarden'}, {name:'Picnic Kaas plantaardige plakken',brand:'Picnic',store:'Picnic',quantity:'200 g',protein:0.1,kcal:269,fat:21,sugar:0.1,carbs:19,portion:{grams:25,source:'stuk'},nutritionSource:'Door gebruiker ingevoerde voedingswaarden'}, {name:'Lekker Vrij van Gluten Bruin',brand:'Jumbo',store:'Jumbo',quantity:'500 g',protein:3.9,kcal:220,fat:4.8,sugar:3.6,carbs:37.1,servingsCount:12,nutritionSource:'Jumbo productpagina (door gebruiker gecontroleerd)'}];
 // Door het gezin aangewezen zoekfavoriet: 'kaas' toont deze Picnic kaas als eerste.
 function familySearchBoost(p,q){
  if(/(tastino|saucijzen|saucijs)/.test(smartNormalize(q))&&/tastino mini saucijzenbroodjes/.test(smartNormalize(p?.name)))return 6000;
@@ -2503,17 +2503,99 @@ let testScavioBarcode;
   const x=String(a??''),y=String(b??'');
   return /^\d{8,14}$/.test(x)&&/^\d{8,14}$/.test(y)&&x.padStart(14,'0')===y.padStart(14,'0');
  }
- testScavioBarcode=code=>run('Barcode '+code+' opzoeken via Scavio…',async()=>{
+ const verifiedBarcodeProducts=[
+  {code:'8718265086074',store:'albertheijn',id:'wi170979',title:'AH Excellent Kerstkransjes mix',size:'200 g'}
+ ];
+ function validScanBarcode(code){
+  if(!/^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(code))return false;
+  const digits=code.slice(0,-1).split('').reverse();
+  const sum=digits.reduce((n,d,i)=>n+Number(d)*(i%2===0?3:1),0);
+  return (10-sum%10)%10===Number(code.at(-1));
+ }
+ function usableBarcodeName(name){
+  const value=String(name||'').trim();
+  return value.length>=3&&/[a-z]/i.test(value)&&!/^(onbekend|product|handmatig)$/i.test(value);
+ }
+ async function resolveBarcodeName(code){
+  // Exact EAN on the Coca-Cola Zero 250 ml can from the supplied label.
+  if(sameBarcode(code,'5000112658637'))return 'Coca-Cola Zero Sugar 250 ml';
+  const local=[...featuredSearchProducts,...productLibrary,...recentProducts,...(familySearch.products||[])]
+   .find(p=>sameBarcode(productBarcode(p),code)&&usableBarcodeName(p.name));
+  if(local)return [local.name,local.quantity].filter(Boolean).join(' ').slice(0,120);
+  const fields='code,product_name_nl,product_name,brands,quantity';
+  try{
+   const response=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields='+fields,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(6500)});
+   if(response.ok){
+    const data=await response.json(),p=data.product;
+    if(p&&sameBarcode(p.code||data.code,code)){
+     const name=p.product_name_nl||p.product_name;
+     if(usableBarcodeName(name)){
+      const brand=String(p.brands||'').split(',')[0].trim();
+      const prefix=brand&&!smartNormalize(name).includes(smartNormalize(brand))?brand:'';
+      return [prefix,name,p.quantity].filter(Boolean).join(' ').slice(0,120);
+     }
+    }
+   }
+  }catch{}
+  return '';
+ }
+ function barcodeNameScore(title,name){
+  const ignored=new Set(['ah','jumbo','albert','heijn','gram','ml','liter','stuks','stuk','verpakking','pack','van','met','en','de','het','een','per']);
+  const words=smartWords(name).filter(w=>w.length>=3&&/[a-z]/i.test(w)&&!ignored.has(w));
+  if(!words.length)return 0;
+  const productWords=smartWords(title);
+  const hits=[...new Set(words)].filter(w=>productWords.some(t=>t===w||(w.length>=4&&t.length>=4&&(t.startsWith(w)||w.startsWith(t))))).length;
+  const needed=Math.min(2,new Set(words).size);
+  if(hits<needed)return 0;
+  return hits*100+smartScore({name:title},name);
+ }
+ async function searchBarcodeName(code,name){
   panel.replaceChildren();
   let found=0;const errors=[];
   for(const store of barcodeTestStores){
    try{
-    status.textContent='Barcode '+code+' zoeken bij '+shop(store)+' via Scavio…';
-    const data=await call(store,'search',{query:code},'paid');
+    status.textContent='Barcode '+code+' · '+name+' zoeken bij '+shop(store)+'…';
+    const data=await call(store,'search',{query:name},'paid');
+    const candidates=(data.items||[]).map(item=>({item,score:barcodeNameScore(item.title,name)}))
+     .filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6);
+    for(const {item} of candidates){renderCard(item,store,'paid',code);found++}
+   }catch(e){errors.push(shop(store)+': '+e.message)}
+  }
+  status.textContent='Barcode '+code+' · '+name+' · '+(found?found+' passende resultaten. Kies een product om de barcode te controleren (1 credit).':'Geen passende producten gevonden.')+(errors.length?' '+errors.join(' · '):'');
+  if(!found)offerBarcodeName(code,name);
+ }
+ function offerBarcodeName(code,preset=''){
+  const label=document.createElement('label');label.textContent='Productnaam voor Scavio';
+  const input=document.createElement('input');input.type='text';input.value=preset;input.placeholder='Bijv. Coca-Cola Zero 250 ml';input.maxLength=120;label.append(input);
+  panel.append(label,button('Zoek op productnaam (1–2 credits)',()=>{
+   const name=input.value.trim();
+   if(!usableBarcodeName(name)){status.textContent='Vul de naam van het product op de verpakking in.';return}
+   run('Zoeken via Scavio…',()=>searchBarcodeName(code,name));
+  }));
+ }
+ testScavioBarcode=code=>run('Barcode '+code+' gratis identificeren…',async()=>{
+  panel.replaceChildren();
+  if(!validScanBarcode(code)){
+   status.textContent='Barcode '+code+' is ongeldig. Scan de volledige streepjescode opnieuw.';return;
+  }
+  const verified=verifiedBarcodeProducts.find(p=>sameBarcode(p.code,code));
+  if(verified){
+   status.textContent='Barcode '+code+' · '+verified.title+' gevonden. Voedingswaarden ophalen kost 1 credit.';
+   renderCard(verified,verified.store,'paid',code);
+   return;
+  }
+  const name=await resolveBarcodeName(code);
+  if(name){await searchBarcodeName(code,name);return}
+  let found=0;const errors=[];
+  for(const store of barcodeTestStores){
+   try{
+    status.textContent='Barcode '+code+' zoeken op productpagina’s van '+shop(store)+'…';
+    const data=await call(store,'barcode',{query:code},'paid');
     for(const item of data.items||[]){renderCard(item,store,'paid',code);found++}
    }catch(e){errors.push(shop(store)+': '+e.message)}
   }
-  status.textContent=(found?found+' mogelijke resultaten. Kies een product om de barcode exact te controleren (1 credit).':'Geen mogelijke resultaten voor barcode '+code+'.')+(errors.length?' '+errors.join(' · '):'');
+  status.textContent='Barcode '+code+' · '+(found?found+' mogelijke productpagina’s gevonden. Controleer de barcode (1 credit).':'Geen productpagina gevonden. Vul de naam op het etiket in.')+(errors.length?' '+errors.join(' · '):'');
+  if(!found)offerBarcodeName(code);
  });
  $('scanScavioTest').onclick=()=>{
   if(running){status.textContent='Er loopt al een supermarktzoekopdracht.';return}
