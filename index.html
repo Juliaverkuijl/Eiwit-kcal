@@ -2184,7 +2184,22 @@ function scheduleLiveSuggestions(){
  },450);
 }
 let liveSuggestionProducts=[];
-function hideSuggestions(){$('suggestions').hidden=true;$('query').setAttribute('aria-expanded','false')}
+let suggestionsDismissed=false;
+function hideSuggestions(){
+ suggestionsDismissed=true;
+ clearTimeout(liveSuggestionTimer);
+ liveSuggestionRequest++;
+ $('suggestions').hidden=true;
+ $('query').setAttribute('aria-expanded','false');
+}
+document.addEventListener('pointerdown',event=>{
+ const query=$('query');
+ const wrap=query.closest('.suggestWrap');
+ if(!wrap||wrap.contains(event.target))return;
+ if($('productPage').hidden)return;
+ hideSuggestions();
+ if(document.activeElement===query)query.blur();
+},{capture:true,passive:true});
 // Directe, gecontroleerde productvoorstellen werken ook zonder internetverbinding.
 // Waarden per 100 g overgenomen uit de door gebruiker aangeleverde Jumbo-productpagina.
 const riceTemplateProduct={name:'Rijst',brand:'Zelf ingevoerd',store:'Handmatig',protein:null,kcal:130,sugar:0.1,fat:0.3,carbs:28,nutritionSource:'Door gebruiker opgegeven waarden per 100 gram'};
@@ -2255,6 +2270,7 @@ function sharedTopProducts(store){
  return [...found.values()].sort((a,b)=>b.score-a.score).slice(0,8);
 }
 function showSuggestions(){
+ if(suggestionsDismissed)return;
  const {q,store}=picnicSearchContext($('query').value.trim(),$('store').value),box=$('suggestions');
  box.replaceChildren();let shown=0;
  if(!q){hideSuggestions();return;}
@@ -2639,7 +2655,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanActive
 window.addEventListener('pagehide',stopBarcodeCamera);
 $('supermarketUrlBtn').onclick=async()=>{const url=$('supermarketUrl').value.trim();if(!url){$('status').textContent='Plak eerst een productlink van AH of Jumbo.';return}const btn=$('supermarketUrlBtn');btn.disabled=true;$('status').textContent='Productpagina ophalen…';try{const r=await fetch('/api/store-product?url='+encodeURIComponent(url));const d=await r.json();if(!r.ok||!d.product)throw Error(d.error||'Productgegevens niet gevonden');$('status').textContent='Product gevonden bij '+d.product.store+'. Controleer de waarden op de verpakking.';choose(d.product)}catch(e){$('status').textContent='Niet automatisch uit te lezen: '+e.message+' Je kunt het product handmatig toevoegen.'}finally{btn.disabled=false}};
 let localSuggestionTimer;
-$('clearQuery').onclick=()=>{clearTimeout(localSuggestionTimer);liveSuggestionRequest++;clearTimeout(liveSuggestionTimer);liveSuggestionProducts=[];smartSearchSequence++;$('searchBtn').disabled=false;$('query').value='';$('results').replaceChildren();$('status').textContent='';hideSuggestions();$('clearQuery').hidden=true;$('query').focus()};$('searchBtn').onclick=search;$('query').addEventListener('input',()=>{$('results').replaceChildren();$('status').textContent='';$('clearQuery').hidden=!$('query').value;liveSuggestionProducts=[];clearTimeout(localSuggestionTimer);localSuggestionTimer=setTimeout(()=>{if(document.activeElement===$('query'))showSuggestions()},180);scheduleLiveSuggestions()});$('query').addEventListener('focus',()=>{showSuggestions();});$('query').addEventListener('blur',()=>{clearTimeout(localSuggestionTimer);setTimeout(hideSuggestions,120)});$('query').onkeydown=e=>{if(e.key==='Escape')hideSuggestions();if(e.key==='Enter'){e.preventDefault();search()}};$('store').addEventListener('change',()=>{liveSuggestionProducts=[];showSuggestions();scheduleLiveSuggestions()});loadDay();totals();calc();showPage('dashboard');document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureDate()});setInterval(ensureDate,60000);
+$('clearQuery').onclick=()=>{clearTimeout(localSuggestionTimer);liveSuggestionRequest++;clearTimeout(liveSuggestionTimer);liveSuggestionProducts=[];smartSearchSequence++;$('searchBtn').disabled=false;$('query').value='';$('results').replaceChildren();$('status').textContent='';hideSuggestions();$('clearQuery').hidden=true;$('query').focus()};$('searchBtn').onclick=search;$('query').addEventListener('input',()=>{suggestionsDismissed=false;$('results').replaceChildren();$('status').textContent='';$('clearQuery').hidden=!$('query').value;liveSuggestionProducts=[];clearTimeout(localSuggestionTimer);localSuggestionTimer=setTimeout(()=>{if(document.activeElement===$('query'))showSuggestions()},180);scheduleLiveSuggestions()});$('query').addEventListener('focus',()=>{suggestionsDismissed=false;showSuggestions();});
+$('query').addEventListener('click',()=>{
+ if(suggestionsDismissed){suggestionsDismissed=false;showSuggestions();}
+});
+$('query').addEventListener('blur',()=>{
+ clearTimeout(localSuggestionTimer);
+ setTimeout(()=>{if(document.activeElement!==$('query'))hideSuggestions()},120);
+});$('query').onkeydown=e=>{if(e.key==='Escape')hideSuggestions();if(e.key==='Enter'){e.preventDefault();search()}};$('store').addEventListener('change',()=>{liveSuggestionProducts=[];if(!suggestionsDismissed){showSuggestions();scheduleLiveSuggestions()}});loadDay();totals();calc();showPage('dashboard');document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureDate()});setInterval(ensureDate,60000);
 
 // Cloudflare D1: one-time device pairing. The secret pairing code is NEVER stored on the device.
 window.__juliaSyncInitialized=true;
