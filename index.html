@@ -1525,7 +1525,7 @@ function repairLocalNutrition(p){const candidates=[...productLibrary,...recentPr
 function repairHistoryNutrition(p){let count=0;for(const d of Object.values(diary)){for(const e of d.entries||[]){const row=repairRow(e);if(!row||!repairSame(p,row))continue;for(const k of repairFields())if(!knownNutrient(e[k])&&knownNutrient(p[k])&&!p.microEstimated?.[k]){e[k]=Number((p[k]*e.g/100).toFixed(6));count++;}}}if(count){persist();totals();if(!$('historyPage').hidden)renderHistory();}return count;}
 
 function choose(p){if(breadToppingPending){breadToppingPending=false;breadToppingProduct=applyNutrientOverrides(p);$('query').value='';hideSuggestions();$('results').replaceChildren();$('status').textContent='';updateBreadTopping();$('breadToppingBox').scrollIntoView({behavior:'smooth',block:'center'});return;}
-if(editingTodayEntryId&&p.brand!=='Dagboek'){editingTodayEntryId=null;$('add').textContent='Toevoegen aan dagtotaal';}p=applyNutrientOverrides(p);p=repairLocalNutrition(p);if(/lekker vrij van gluten bruin/i.test(String(p.name||''))&&/jumbo/i.test(String(p.store||p.brand||''))&&!knownNutrient(p.sugar))p={...p,sugar:3.6};trackRecent(p);rememberProduct(p);familyRememberProduct(p);if(typeof renderQuickProducts==='function')renderQuickProducts();hideSuggestions();$('results').replaceChildren();$('status').textContent='';$('query').value='';$('query').blur();$('clearQuery').hidden=true;selected=p;repairHistoryNutrition(p);updateSelectedFavorite();$('chosen').textContent=`${p.name} — ${p.brand||p.store} (${fmtProtein(p.protein)} g eiwit, ${fmt(p.kcal,0)} kcal /100 g)`;const pack=packageInfo(p);if(pack&&!verifiedPortionFromProduct(p)){$('chosen').textContent+=` · Verpakking ${fmt(pack.grams)} g = ${fmtProtein(pack.protein)} g eiwit`;}else if(verifiedPortionFromProduct(p)){$('chosen').textContent+=` · ${verifiedPortionFromProduct(p).source==='stuk'?'Stuk':'Portie'} ${fmt(verifiedPortionFromProduct(p).volumeMl||verifiedPortionFromProduct(p).grams,1)} ${verifiedPortionFromProduct(p).volumeMl?'ml':'g'}`;}const portion=p.portion;const estimate=estimatedPiece(p);const savedWeight=localStorage.getItem('stukgewicht:'+String(p.code||p.name).toLowerCase());const verified=verifiedPortionFromProduct(p);const actualPortion=verified||(portion?.verified===true?portion:null);const autoWeight=(smartNormalize(p.name)==='ontbijtkoek picnic'&&smartNormalize(p.brand)==='zelf ingevoerd')?26:(actualPortion?.grams??(savedWeight||((estimate&&/^Berekend:/.test(estimate.description))?estimate.grams:'')));const hasPieceWeight=Number(autoWeight)>0;$('mode').value=hasPieceWeight?'pieces':'grams';$('pieceBox').hidden=!hasPieceWeight;$('pieceWeight').value=hasPieceWeight?(verified?Number(autoWeight).toFixed(1):autoWeight):'';$('amount').value=hasPieceWeight?1:100;if(/\bskittles\b/i.test(String(p.name||''))){$('mode').value='grams';$('amount').value=20;$('pieceBox').hidden=true;}if(Math.abs(Number(p.protein)-6.7)<0.001&&Math.abs(Number(p.kcal)-426)<0.001&&Math.abs(Number(p.fat)-10.7)<0.001&&Math.abs(Number(p.sugar)-3.9)<0.001&&Math.abs(Number(p.carbs)-74.7)<0.001){$('mode').value='grams';$('amount').value=30.8;$('pieceBox').hidden=true;}if(p.diaryUsed&&!isCracotteNaturel(p)&&Number(p.diaryGrams)>0){if(hasPieceWeight){$('amount').value=Number((p.diaryGrams/Number(autoWeight)).toFixed(4));}else{$('mode').value='grams';$('pieceBox').hidden=true;$('amount').value=p.diaryGrams;}}$('amountLabel').textContent=$('mode').value==='grams'?'Hoeveel gram?':hasPieceWeight&&verified&&verified.source!=='stuk'?'Aantal porties':'Aantal stuks';$('nutritionBasis').hidden=false;const basis=$('nutritionBasis');basis.replaceChildren();const per100=document.createElement('div');const a=document.createElement('strong');a.textContent='Per 100 gram';const b=document.createElement('span');b.textContent=`${fmtProtein(p.protein)} g eiwit · ${fmt(p.kcal,0)} kcal`+[['fat','vet'],['sugar','suiker'],['carbs','koolhydraten']].filter(([key])=>knownNutrient(p[key])).map(([key,label])=>' · '+fmt(p[key],1)+' g '+label).join('');per100.append(a,b);basis.append(per100);$('source').textContent=verified?verified.description:portion?`Automatisch: ${fmt(portion.grams)} g per ${portion.source==='portie'?'portie':'stuk'}. ${portion.estimated?' Let op: ml is niet altijd gelijk aan gram.':''} Controleer de verpakking.`:savedWeight?'Zelf opgeslagen stukgewicht gebruikt. Controleer bij een andere verpakking.':estimate?estimate.description:'Geen onderbouwd gewicht per stuk gevonden. Vul dit zelf in.';$('nutrientMatches').replaceChildren();showSelectedNutrientInputs();calc();if(['fat','sugar','carbs','satFat','unsatFat','fiber','salt','sodium'].every(k=>knownNutrient(p[k]))){$('nutrientLookupStatus').textContent='Alle beschikbare voedingswaarden zijn ingevuld ('+(p.nutritionSource||p.store||'productbron')+'). Controleer de verpakking.';}else{supplementByExactBarcode(p);}updateBreadTopping();$('calculator').scrollIntoView({behavior:'smooth',block:'start'})}
+if(editingTodayEntryId&&p.brand!=='Dagboek'){editingTodayEntryId=null;$('add').textContent='Toevoegen aan dagtotaal';}p=applyNutrientOverrides(p);p=repairLocalNutrition(p);if(/lekker vrij van gluten bruin/i.test(String(p.name||''))&&/jumbo/i.test(String(p.store||p.brand||''))&&!knownNutrient(p.sugar))p={...p,sugar:3.6};trackRecent(p);rememberProduct(p);familyRememberProduct(p);if(typeof renderQuickProducts==='function')renderQuickProducts();hideSuggestions();$('results').replaceChildren();$('status').textContent='';$('query').value='';$('query').blur();$('clearQuery').hidden=true;selected=p;repairHistoryNutrition(p);updateSelectedFavorite();$('chosen').textContent=`${p.name} — ${p.brand||p.store} (${fmtProtein(p.protein)} g eiwit, ${fmt(p.kcal,0)} kcal /100 g)`;const pack=packageInfo(p);if(pack&&!verifiedPortionFromProduct(p)){$('chosen').textContent+=` · Verpakking ${fmt(pack.grams)} g = ${fmtProtein(pack.protein)} g eiwit`;}else if(verifiedPortionFromProduct(p)){$('chosen').textContent+=` · ${verifiedPortionFromProduct(p).source==='stuk'?'Stuk':'Portie'} ${fmt(verifiedPortionFromProduct(p).volumeMl||verifiedPortionFromProduct(p).grams,1)} ${verifiedPortionFromProduct(p).volumeMl?'ml':'g'}`;}const portion=p.portion;const estimate=estimatedPiece(p);const savedWeight=localStorage.getItem('stukgewicht:'+String(p.code||p.name).toLowerCase());const verified=verifiedPortionFromProduct(p);const actualPortion=verified||(portion?.verified===true?portion:null);const autoWeight=(smartNormalize(p.name)==='ontbijtkoek picnic'&&smartNormalize(p.brand)==='zelf ingevoerd')?26:(actualPortion?.grams??(savedWeight||((estimate&&/^Berekend:/.test(estimate.description))?estimate.grams:'')));const hasPieceWeight=Number(autoWeight)>0;$('mode').value=hasPieceWeight?'pieces':'grams';$('pieceBox').hidden=!hasPieceWeight;$('pieceWeight').value=hasPieceWeight?(verified?Number(autoWeight).toFixed(1):autoWeight):'';$('amount').value=hasPieceWeight?1:100;if(/\bskittles\b/i.test(String(p.name||''))){$('mode').value='grams';$('amount').value=20;$('pieceBox').hidden=true;}if(Math.abs(Number(p.protein)-6.7)<0.001&&Math.abs(Number(p.kcal)-426)<0.001&&Math.abs(Number(p.fat)-10.7)<0.001&&Math.abs(Number(p.sugar)-3.9)<0.001&&Math.abs(Number(p.carbs)-74.7)<0.001){$('mode').value='grams';$('amount').value=30.8;$('pieceBox').hidden=true;}if(p.diaryUsed&&!isCracotteNaturel(p)&&Number(p.diaryGrams)>0){if(hasPieceWeight){$('amount').value=Number((p.diaryGrams/Number(autoWeight)).toFixed(4));}else{$('mode').value='grams';$('pieceBox').hidden=true;$('amount').value=p.diaryGrams;}}if(isPreferredCevitam(p)){$('mode').value='grams';$('amount').value=25;$('pieceBox').hidden=true;}$('amountLabel').textContent=$('mode').value==='grams'?'Hoeveel gram?':hasPieceWeight&&verified&&verified.source!=='stuk'?'Aantal porties':'Aantal stuks';$('nutritionBasis').hidden=false;const basis=$('nutritionBasis');basis.replaceChildren();const per100=document.createElement('div');const a=document.createElement('strong');a.textContent='Per 100 gram';const b=document.createElement('span');b.textContent=`${fmtProtein(p.protein)} g eiwit · ${fmt(p.kcal,0)} kcal`+[['fat','vet'],['sugar','suiker'],['carbs','koolhydraten']].filter(([key])=>knownNutrient(p[key])).map(([key,label])=>' · '+fmt(p[key],1)+' g '+label).join('');per100.append(a,b);basis.append(per100);$('source').textContent=verified?verified.description:portion?`Automatisch: ${fmt(portion.grams)} g per ${portion.source==='portie'?'portie':'stuk'}. ${portion.estimated?' Let op: ml is niet altijd gelijk aan gram.':''} Controleer de verpakking.`:savedWeight?'Zelf opgeslagen stukgewicht gebruikt. Controleer bij een andere verpakking.':estimate?estimate.description:'Geen onderbouwd gewicht per stuk gevonden. Vul dit zelf in.';$('nutrientMatches').replaceChildren();showSelectedNutrientInputs();calc();if(['fat','sugar','carbs','satFat','unsatFat','fiber','salt','sodium'].every(k=>knownNutrient(p[k]))){$('nutrientLookupStatus').textContent='Alle beschikbare voedingswaarden zijn ingevuld ('+(p.nutritionSource||p.store||'productbron')+'). Controleer de verpakking.';}else{supplementByExactBarcode(p);}updateBreadTopping();$('calculator').scrollIntoView({behavior:'smooth',block:'start'})}
  
 const allNutrientNames={satFat:'Verzadigd vet',unsatFat:'Onverzadigd vet',fiber:'Voedingsvezels',salt:'Zout',sodium:'Natrium'};
 function updateExtraPortionNutrients(){
@@ -2664,6 +2664,102 @@ function loadSimpleScanner(){
  }).catch(e=>{window.__simpleScannerLoad=null;throw e});
  return window.__simpleScannerLoad;
 }
+function readRetailLine(line){
+ const widths=['3211','2221','2122','1411','1132','1231','1114','1312','1213','3112'];
+ const parity=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+ const patterns=widths.concat(widths.map(x=>[...x].reverse().join('')));
+ let lo=255,hi=0;
+ for(const x of line){lo=Math.min(lo,x);hi=Math.max(hi,x)}
+ if(hi-lo<32)return;
+ const runs=[];let dark=false,start=0;
+ for(let i=0;i<line.length;i++){
+  const next=line[i]<lo+(hi-lo)*(dark?.54:.46);
+  if(next!==dark){runs.push(i-start);start=i;dark=next}
+ }
+ runs.push(line.length-start);if(dark)runs.push(0);
+ function match(i,n){
+  const end=i+11+8*n;
+  if(end>=runs.length)return;
+  const unit=(runs[i]+runs[i+1]+runs[i+2])/3;
+  if(unit<1.3||runs[i-1]<unit*2||runs[end]<unit*2)return;
+  let pos=i,code='',flags='',prev=unit;
+  function guard(k){
+   for(let j=0;j<k;j++){const v=runs[pos++]/prev;if(v<.4||v>1.75)return false}
+   return true
+  }
+  if(!guard(3))return;
+  for(let j=0;j<2*n;j++){
+   if(j===n&&!guard(5))return;
+   const scale=(runs[pos]+runs[pos+1]+runs[pos+2]+runs[pos+3])/7;
+   if(scale<prev*.68||scale>prev*1.48)return;
+   prev=scale;
+   let digit=-1,min=.96;
+   for(let k=0;k<(n===6&&j<n?20:10);k++){
+    let err=0;for(let a=0;a<4;a++)err+=(runs[pos+a]/scale-Number(patterns[k][a]))**2;
+    if(err<min){digit=k;min=err}
+   }
+   if(digit<0)return;
+   if(j<n)flags+=digit>=10?'G':'L';
+   code+=digit%10;pos+=4;
+  }
+  if(!guard(3))return;
+  if(n===6){const lead=parity.indexOf(flags);if(lead<0)return;code=lead+code}
+  if([...code].reverse().reduce((s,c,i)=>s+Number(c)*(i%2?3:1),0)%10===0)return code;
+ }
+ for(let d=0;d<2;d++){
+  for(let i=1;i+43<runs.length;i+=2){
+   const code=match(i,6)||match(i,4);if(code)return code;
+  }
+  runs.reverse();
+ }
+}
+function retailFrame(canvas){
+ const {width:w,height:h}=canvas,ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const counts=new Map();
+ for(const f of [.5,.45,.55,.4,.6,.35,.65,.3,.7,.25,.75,.2,.8]){
+  const data=ctx.getImageData(0,Math.floor(h*f),w,1).data,line=new Uint8Array(w);
+  for(let i=0;i<w;i++)line[i]=(data[4*i]+2*data[4*i+1]+data[4*i+2])>>2;
+  const code=readRetailLine(line);
+  if(code){if(counts.has(code))return code;counts.set(code,1)}
+ }
+}
+function startRetailFrames(video,token){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const active=()=>scanActive&&token===scanLoopId&&!scanResultLocked;
+ let detector,reader,tick=0,last='';
+ if(window.BarcodeDetector)BarcodeDetector.getSupportedFormats().then(list=>{
+  const formats=list.filter(x=>['ean_13','ean_8','upc_a','upc_e','code_128'].includes(x));
+  if(active()&&formats.length)detector=new BarcodeDetector({formats})
+ }).catch(()=>{});
+ loadZXing().then(()=>{
+  if(!active())return;
+  const hints=new Map(),F=ZXing.BarcodeFormat;
+  hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.ITF]);
+  reader=new ZXing.BrowserMultiFormatReader(hints,250);scanReader=reader;
+ }).catch(()=>{});
+ function frame(){
+  if(!active())return;
+  try{
+   const w=video.videoWidth,h=video.videoHeight;
+   if(w&&h&&video.readyState>=2){
+    const crop=Math.min(h,Math.round(w*.68));
+    if(canvas.width!==w||canvas.height!==crop){canvas.width=w;canvas.height=crop}
+    ctx.drawImage(video,0,(h-crop)/2,w,crop,0,0,w,crop);
+    const code=retailFrame(canvas);
+    if(code&&code===last&&foundBarcode(code))return;
+    last=code||'';
+    if(detector&&tick%3===0)detector.detect(canvas).then(hits=>{if(active()&&hits.length)foundBarcode(hits[0].rawValue)}).catch(()=>{});
+    if(reader&&tick%4===1){
+     try{const result=reader.decodeFromCanvas?reader.decodeFromCanvas(canvas):reader.decodeBitmap(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(canvas))));if(result&&foundBarcode(result.getText()))return}catch(_){}
+    }
+    tick++;
+    if(tick===32)$('scanMessage').textContent='Houd de streepjes rechtop in het midden. Neem iets meer afstand of gebruik Zoom.';
+   }
+  }catch(_){$('scanMessage').textContent='Beeld niet leesbaar. Stop en open de camera opnieuw.'}
+  if(active())setTimeout(frame,115)
+ }
+ frame();
+}
 async function scanWithZXingFallback(token){
  const holder=$('simpleBarcodeCamera'),video=$('scanVideo');
  holder.hidden=true;video.hidden=false;
@@ -2675,14 +2771,9 @@ async function scanWithZXingFallback(token){
   catch(e){if(e.name==='NotAllowedError')throw e;stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true})}
   if(!scanActive||token!==scanLoopId){stream.getTracks().forEach(t=>t.stop());return false}
   scanStream=stream;video.srcObject=stream;await video.play();scannerControls();
-  await loadZXing();
   if(!scanActive||token!==scanLoopId)return false;
-  const hints=new Map();
-  if(ZXing.DecodeHintType&&ZXing.BarcodeFormat){hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.ITF]);hints.set(ZXing.DecodeHintType.TRY_HARDER,true)}
-  const reader=new ZXing.BrowserMultiFormatReader(hints,250);scanReader=reader;
-  await reader.decodeFromStream(stream,video,result=>{if(result&&scanActive&&token===scanLoopId)foundBarcode(result.getText())});
-  if(!scanActive||token!==scanLoopId)return false;
-  $('scanMessage').textContent='Camera actief — richt op de volledige barcode.';return true;
+  $('scanMessage').textContent='Richt de camera op de hele barcode, met ruimte aan beide kanten.';
+  startRetailFrames(video,token);return true;
  }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());if(scanStream===stream)scanStream=null;if(scanReader){try{scanReader.reset()}catch(_){}scanReader=null}video.srcObject=null;throw e}
 }
 async function scanWithZXing(token){
