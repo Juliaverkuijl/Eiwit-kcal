@@ -708,7 +708,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #energyFoodResults .energy-explanation{font-size:.8125rem}
 </style>
 </head><body><div id="photoViewer" hidden role="dialog" aria-modal="true" aria-label="Vergrote productfoto"><button type="button" id="photoViewerClose" aria-label="Sluiten">×</button><img id="photoViewerImage" alt="Vergrote productfoto"><div id="photoViewerCaption"></div></div><main class="wrap"><header class="top"><div><h1>🥑 Eiwit & Kcal</h1><p>Snel zoeken, berekenen en bijhouden</p></div><div class="header-badges"><span class="topchip">Julia’s dag</span><span class="topchip" id="connectionMini" role="status">☁ Controleren…</span></div></header>
-<section id="todayPage" class="page"><section class="card sync-disconnected" id="syncPanel"><div id="syncNotice" role="status" aria-live="polite"><strong id="syncHeadline">🔴 NIET GEKOPPELD</strong><span id="syncNoticeText">Deze telefoon deelt wijzigingen momenteel niet met Marit. Open hieronder om eenmalig te koppelen.</span></div><div id="appBuildVersion" style="font-size:11px;opacity:.8;padding:5px 10px 2px">Appversie: 11-12-2026 · 13:57</div><details id="syncDetails"><summary style="cursor:pointer;font-weight:700">☁ Synchronisatie met Marit <span id="syncIndicator" class="small">(niet gekoppeld)</span> <span id="pushHealthBadge" class="small" aria-live="polite">· 🔔 controleren…</span></summary><p class="small">Koppel deze telefoon één keer met de geheime gezinscode. Daarna synchroniseert het dagboek automatisch, zonder opnieuw inloggen. Je hoeft niet handmatig te synchroniseren. Beide telefoons kunnen tegelijk producten toevoegen.</p><label for="pairCode">Eenmalige koppelcode</label><input id="pairCode" type="password" autocomplete="off" placeholder="Geheime code (eenmalig)" style="width:100%"><div class="flex" style="margin-top:10px"><button id="syncConnect" type="button">Telefoon koppelen</button><button id="syncDisconnect" type="button" class="mutedbtn">Dit apparaat ontkoppelen</button></div><p id="syncStatus" class="small" aria-live="polite">Niet gekoppeld</p><div id="pushCard" style="margin-top:14px;padding-top:12px;border-top:1px solid #d9e6e2"><strong>🔔 Meldingen op beide telefoons</strong><p class="small">Ontvang een melding wanneer de ander voeding toevoegt, ook als de app gesloten is. Kies op elke telefoon wie deze gebruikt.</p><div class="flex" style="align-items:center;gap:8px;flex-wrap:wrap"><label for="pushDeviceName">Deze telefoon is van</label><select id="pushDeviceName" style="width:auto;min-width:130px"><option value="">Kies persoon</option><option value="Jeffrey">Jeffrey</option><option value="Marit">Marit</option></select><button id="pushEnable" type="button">Meldingen inschakelen</button></div><p id="pushStatus" class="small" role="status" aria-live="polite">Nog niet ingesteld op deze telefoon.</p><p class="small">De controle test de toestemming, pushregistratie en bereikbaarheid van de server. Of Apple een melding daadwerkelijk aflevert, kan alleen met een testmelding worden vastgesteld.</p></div></details></section><div id="familySyncToast" role="status" aria-live="polite" hidden></div><section class="card" id="day"><div class="dayHeading"><div><span class="dayEyebrow">DAGOVERZICHT</span><h2>Vandaag <span class="daytag" id="dateLabel"></span></h2></div><span class="dayHeadingIcon" aria-hidden="true">📊</span></div><div class="summaryTiles"><div class="summaryTile proteinTile"><span class="tileLabel">🥚 Eiwit gegeten</span><strong id="proteinBig">0,0 g</strong><span id="proteinRemaining"></span></div><div class="summaryTile kcalTile"><span class="tileLabel">🔥 Calorieën gegeten</span><strong id="kcalBig">0 kcal</strong><span id="kcalRemaining"></span></div></div><div id="todayHockeyAlert" class="today-hockey-alert" hidden aria-live="polite"></div><details class="extraNutrientsToggle"><summary>🥑 Overige voedingswaarden <span class="small">(vetten, suikers, koolhydraten)</span></summary><div class="grid extraNutrients"><div class="metric">🌾 Koolhydraten<strong id="carbBig">—</strong></div><div class="metric">🍬 Waarvan suikers<strong id="sugarBig">—</strong></div><div class="metric">🥑 Vetten<strong id="fatBig">—</strong></div></div><div id="allDailyNutrients" class="small" style="line-height:1.9"></div><p class="small" id="nutrientCoverage">Ontbrekende waarden worden niet als nul geteld.</p><p class="small">Vanaf nu kun je deze waarden bij nieuwe producten registreren. Eerdere dagen zonder waarden blijven onbekend; suikers zijn onderdeel van koolhydraten.</p></details><div class="progressBlock proteinProgress"><p id="proteinSummary"></p><div class="bar"><div id="proteinFill" class="fill"></div></div></div><div class="progressBlock kcalProgress"><p id="kcalSummary"></p><div class="bar"><div id="kcalFill" class="fill"></div></div></div><details><summary class="settingsline">⚙ Dagdoelen instellen</summary><div class="flex"><div><label for="limit">Eiwitlimiet (g)</label><input id="limit" type="number" min="0" step="0.1" value="20.5"/></div><div><label for="kcalGoal">Bestaand kcal-doel (historie)</label><input id="kcalGoal" type="number" min="0" step="1" value="1500"/></div></div></details></section><section class="card"><h2>Maaltijden</h2><div id="mealSections"></div><div id="undoEntryBar" hidden role="status" aria-live="polite" class="undo-entry"><span id="undoEntryText">Product verwijderd.</span><button type="button" id="undoEntryButton">↶ Ongedaan maken</button></div><details class="copyPanel"><summary><strong>📋 Maaltijd van een eerdere dag kopiëren</strong></summary><label for="copySourceDate">Kopieer vanaf datum</label><input type="date" id="copySourceDate"><div class="flex"><select id="copyMeal"><option value="ochtend">☀️ Ochtend</option><option value="middag">🥪 Middag</option><option value="avond">🌙 Avond</option></select><button type="button" id="copyYesterday">Maaltijd kopiëren</button></div><p class="small" id="copyStatus">Je kunt de gekopieerde hoeveelheden daarna aanpassen.</p></details></section><section class="card" id="closeDayCard"><div class="dayLockRow"><div><strong id="todayLockLabel">Dag ontgrendeld</strong><p class="small" id="todayLockHint">Schuif om de dag vast te zetten.</p></div><button type="button" id="todayLockSwitch" class="lockSwitch" role="switch" aria-checked="false" aria-label="Dag vergrendelen of ontgrendelen"><span class="lockKnob">🔓</span></button></div><button id="closeDay" class="mutedbtn" style="width:100%">Dag vergrendelen en opslaan</button><p class="small">Elke toevoeging wordt automatisch opgeslagen. Een nieuwe kalenderdag begint leeg.</p></section></section><section id="productPage" class="page" hidden><section class="card"><div class="productSectionHeading"><span class="stepBubble">1</span><div><h2>Product kiezen</h2><span>Zoek een product of kies een vaak gebruikt product.</span></div></div><label for="store">Supermarkt</label><select id="store"><option value="both">Alle supermarkten</option><option value="ah">Albert Heijn</option><option value="jumbo">Jumbo</option><option value="picnic">Picnic</option><option value="plus">PLUS</option><option value="lidl">Lidl</option></select><label for="query">Productnaam</label><div class="search"><div class="suggestWrap"><input id="query" aria-label="Zoek product" placeholder="Zoek product" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions"/><button id="clearQuery" type="button" aria-label="Zoektekst wissen" title="Zoektekst wissen" hidden>×</button><div id="suggestions" class="suggestions" role="listbox" hidden></div></div><button id="searchBtn">Zoeken</button></div><div class="flex" style="margin-top:9px;align-items:center;flex-wrap:wrap"><input id="supermarketUrl" type="url" placeholder="Plak een productlink van AH of Jumbo" aria-label="Productlink van Albert Heijn of Jumbo" style="flex:1;min-width:190px"><button type="button" id="supermarketUrlBtn" class="mutedbtn">Product ophalen</button></div><div class="flex" style="margin-top:9px;align-items:center;flex-wrap:wrap"><button id="scanBtn" type="button" class="mutedbtn">Barcode scannen</button><button id="barcodePhotoBtn" type="button" class="mutedbtn">🖼️ Barcodefoto kiezen</button><button id="barcodeLibraryBtn" type="button" class="mutedbtn">🖼️ Uit bibliotheek</button><input id="barcodeLibraryInput" type="file" accept="image/*" hidden aria-label="Barcodefoto uit bibliotheek"><input id="barcodePhotoInput" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" aria-label="Foto van barcode uploaden"><input id="barcodeManual" inputmode="numeric" autocomplete="off" placeholder="Of barcode invoeren" aria-label="Barcode invoeren" style="flex:1;min-width:150px"><button id="barcodeLookup" type="button" class="mutedbtn">Opzoeken</button></div><div class="productShortcuts"><button type="button" id="jumpFavorites">↻ Vaak gebruikt</button><button type="button" id="jumpRecent">🕘 Recent gebruikt</button></div><div id="scanArea" hidden style="margin-top:10px"><div class="ios-scan-view"><video id="scanVideo" autoplay muted playsinline hidden></video><div id="simpleBarcodeCamera" style="width:100%;min-height:220px;background:#101918;border-radius:10px;overflow:hidden"></div><div class="ios-scan-frame" aria-hidden="true" style="pointer-events:none"><span></span></div></div><p class="small" id="scanMessage">Richt de camera op de streepjescode.</p><div class="flex" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button id="scanTorch" type="button" class="mutedbtn" hidden>🔦 Lamp aan</button><button id="scanZoom" type="button" class="mutedbtn" hidden>🔍 Zoom 1×</button></div><button id="scanStop" type="button" class="mutedbtn">Camera sluiten</button></div><p id="status" class="small" aria-live="polite"></p><details class="quickPanel" id="quickPanel"><summary style="cursor:pointer;font-weight:750;color:#087e72">↻ Vaak en recent gebruikt <span id="quickCount" class="small"></span> · tik om uit te klappen</summary><div style="margin-top:10px"><div class="quickTabs"><button type="button" id="quickFav" class="active">↻ Vaak gebruikt</button><button type="button" id="quickRecent">🕘 Recent</button></div><div id="quickProducts"></div><p class="small">Vaak gebruikte en recente producten worden op dit apparaat bewaard.</p></div></details><div id="results"></div></section>
+<section id="todayPage" class="page"><section class="card sync-disconnected" id="syncPanel"><div id="syncNotice" role="status" aria-live="polite"><strong id="syncHeadline">🔴 NIET GEKOPPELD</strong><span id="syncNoticeText">Deze telefoon deelt wijzigingen momenteel niet met Marit. Open hieronder om eenmalig te koppelen.</span></div><div id="appBuildVersion" style="font-size:11px;opacity:.8;padding:5px 10px 2px">Appversie: 11-12-2026 · 13:57</div><details id="syncDetails"><summary style="cursor:pointer;font-weight:700">☁ Synchronisatie met Marit <span id="syncIndicator" class="small">(niet gekoppeld)</span> <span id="pushHealthBadge" class="small" aria-live="polite">· 🔔 controleren…</span></summary><p class="small">Koppel deze telefoon één keer met de geheime gezinscode. Daarna synchroniseert het dagboek automatisch, zonder opnieuw inloggen. Je hoeft niet handmatig te synchroniseren. Beide telefoons kunnen tegelijk producten toevoegen.</p><label for="pairCode">Eenmalige koppelcode</label><input id="pairCode" type="password" autocomplete="off" placeholder="Geheime code (eenmalig)" style="width:100%"><div class="flex" style="margin-top:10px"><button id="syncConnect" type="button">Telefoon koppelen</button><button id="syncDisconnect" type="button" class="mutedbtn">Dit apparaat ontkoppelen</button></div><p id="syncStatus" class="small" aria-live="polite">Niet gekoppeld</p><div id="pushCard" style="margin-top:14px;padding-top:12px;border-top:1px solid #d9e6e2"><strong>🔔 Meldingen op beide telefoons</strong><p class="small">Ontvang een melding wanneer de ander voeding toevoegt, ook als de app gesloten is. Kies op elke telefoon wie deze gebruikt.</p><div class="flex" style="align-items:center;gap:8px;flex-wrap:wrap"><label for="pushDeviceName">Deze telefoon is van</label><select id="pushDeviceName" style="width:auto;min-width:130px"><option value="">Kies persoon</option><option value="Jeffrey">Jeffrey</option><option value="Marit">Marit</option></select><button id="pushEnable" type="button">Meldingen inschakelen</button></div><p id="pushStatus" class="small" role="status" aria-live="polite">Nog niet ingesteld op deze telefoon.</p><p class="small">De controle test de toestemming, pushregistratie en bereikbaarheid van de server. Of Apple een melding daadwerkelijk aflevert, kan alleen met een testmelding worden vastgesteld.</p></div></details></section><div id="familySyncToast" role="status" aria-live="polite" hidden></div><section class="card" id="day"><div class="dayHeading"><div><span class="dayEyebrow">DAGOVERZICHT</span><h2>Vandaag <span class="daytag" id="dateLabel"></span></h2></div><span class="dayHeadingIcon" aria-hidden="true">📊</span></div><div class="summaryTiles"><div class="summaryTile proteinTile"><span class="tileLabel">🥚 Eiwit gegeten</span><strong id="proteinBig">0,0 g</strong><span id="proteinRemaining"></span></div><div class="summaryTile kcalTile"><span class="tileLabel">🔥 Calorieën gegeten</span><strong id="kcalBig">0 kcal</strong><span id="kcalRemaining"></span></div></div><div id="todayHockeyAlert" class="today-hockey-alert" hidden aria-live="polite"></div><details class="extraNutrientsToggle"><summary>🥑 Overige voedingswaarden <span class="small">(vetten, suikers, koolhydraten)</span></summary><div class="grid extraNutrients"><div class="metric">🌾 Koolhydraten<strong id="carbBig">—</strong></div><div class="metric">🍬 Waarvan suikers<strong id="sugarBig">—</strong></div><div class="metric">🥑 Vetten<strong id="fatBig">—</strong></div></div><div id="allDailyNutrients" class="small" style="line-height:1.9"></div><p class="small" id="nutrientCoverage">Ontbrekende waarden worden niet als nul geteld.</p><p class="small">Vanaf nu kun je deze waarden bij nieuwe producten registreren. Eerdere dagen zonder waarden blijven onbekend; suikers zijn onderdeel van koolhydraten.</p></details><div class="progressBlock proteinProgress"><p id="proteinSummary"></p><div class="bar"><div id="proteinFill" class="fill"></div></div></div><div class="progressBlock kcalProgress"><p id="kcalSummary"></p><div class="bar"><div id="kcalFill" class="fill"></div></div></div><details><summary class="settingsline">⚙ Dagdoelen instellen</summary><div class="flex"><div><label for="limit">Eiwitlimiet (g)</label><input id="limit" type="number" min="0" step="0.1" value="20.5"/></div><div><label for="kcalGoal">Bestaand kcal-doel (historie)</label><input id="kcalGoal" type="number" min="0" step="1" value="1500"/></div></div></details></section><section class="card"><h2>Maaltijden</h2><div id="mealSections"></div><div id="undoEntryBar" hidden role="status" aria-live="polite" class="undo-entry"><span id="undoEntryText">Product verwijderd.</span><button type="button" id="undoEntryButton">↶ Ongedaan maken</button></div><details class="copyPanel"><summary><strong>📋 Maaltijd van een eerdere dag kopiëren</strong></summary><label for="copySourceDate">Kopieer vanaf datum</label><input type="date" id="copySourceDate"><div class="flex"><select id="copyMeal"><option value="ochtend">☀️ Ochtend</option><option value="middag">🥪 Middag</option><option value="avond">🌙 Avond</option></select><button type="button" id="copyYesterday">Maaltijd kopiëren</button></div><p class="small" id="copyStatus">Je kunt de gekopieerde hoeveelheden daarna aanpassen.</p></details></section><section class="card" id="closeDayCard"><div class="dayLockRow"><div><strong id="todayLockLabel">Dag ontgrendeld</strong><p class="small" id="todayLockHint">Schuif om de dag vast te zetten.</p></div><button type="button" id="todayLockSwitch" class="lockSwitch" role="switch" aria-checked="false" aria-label="Dag vergrendelen of ontgrendelen"><span class="lockKnob">🔓</span></button></div><button id="closeDay" class="mutedbtn" style="width:100%">Dag vergrendelen en opslaan</button><p class="small">Elke toevoeging wordt automatisch opgeslagen. Een nieuwe kalenderdag begint leeg.</p></section></section><section id="productPage" class="page" hidden><section class="card"><div class="productSectionHeading"><span class="stepBubble">1</span><div><h2>Product kiezen</h2><span>Zoek een product of kies een vaak gebruikt product.</span></div></div><label for="store">Supermarkt</label><select id="store"><option value="both">Alle supermarkten</option><option value="ah">Albert Heijn</option><option value="jumbo">Jumbo</option><option value="picnic">Picnic</option><option value="plus">PLUS</option><option value="lidl">Lidl</option></select><label for="query">Productnaam</label><div class="search"><div class="suggestWrap"><input id="query" aria-label="Zoek product" placeholder="Zoek product" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions"/><button id="clearQuery" type="button" aria-label="Zoektekst wissen" title="Zoektekst wissen" hidden>×</button><div id="suggestions" class="suggestions" role="listbox" hidden></div></div><button id="searchBtn">Zoeken</button></div><div class="flex" style="margin:8px 0;flex-wrap:wrap;gap:6px"><button type="button" id="searchLiveAH" class="mutedbtn">Zoek live bij AH</button><button type="button" id="searchLiveJumbo" class="mutedbtn">Zoek live bij Jumbo</button></div><p id="supermarketLiveStatus" class="small" role="status"></p><div id="supermarketLiveResults"></div><div class="flex" style="margin-top:9px;align-items:center;flex-wrap:wrap"><input id="supermarketUrl" type="url" placeholder="Plak een productlink van AH of Jumbo" aria-label="Productlink van Albert Heijn of Jumbo" style="flex:1;min-width:190px"><button type="button" id="supermarketUrlBtn" class="mutedbtn">Product ophalen</button></div><div class="flex" style="margin-top:9px;align-items:center;flex-wrap:wrap"><button id="scanBtn" type="button" class="mutedbtn">Barcode scannen</button><button id="barcodePhotoBtn" type="button" class="mutedbtn">🖼️ Barcodefoto kiezen</button><button id="barcodeLibraryBtn" type="button" class="mutedbtn">🖼️ Uit bibliotheek</button><input id="barcodeLibraryInput" type="file" accept="image/*" hidden aria-label="Barcodefoto uit bibliotheek"><input id="barcodePhotoInput" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" aria-label="Foto van barcode uploaden"><input id="barcodeManual" inputmode="numeric" autocomplete="off" placeholder="Of barcode invoeren" aria-label="Barcode invoeren" style="flex:1;min-width:150px"><button id="barcodeLookup" type="button" class="mutedbtn">Opzoeken</button><button id="barcodeOnline" type="button" class="mutedbtn">Online controleren</button></div><p id="barcodeOnlineResult" role="status" hidden></p><div class="productShortcuts"><button type="button" id="jumpFavorites">↻ Vaak gebruikt</button><button type="button" id="jumpRecent">🕘 Recent gebruikt</button></div><div id="scanArea" hidden style="margin-top:10px"><div class="ios-scan-view"><video id="scanVideo" autoplay muted playsinline hidden></video><div id="simpleBarcodeCamera" style="width:100%;min-height:220px;background:#101918;border-radius:10px;overflow:hidden"></div><div class="ios-scan-frame" aria-hidden="true" style="pointer-events:none"><span></span></div></div><p class="small" id="scanMessage">Richt de camera op de streepjescode.</p><div class="flex" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button id="scanTorch" type="button" class="mutedbtn" hidden>🔦 Lamp aan</button><button id="scanZoom" type="button" class="mutedbtn" hidden>🔍 Zoom 1×</button></div><button id="scanStop" type="button" class="mutedbtn">Camera sluiten</button></div><p id="status" class="small" aria-live="polite"></p><details class="quickPanel" id="quickPanel"><summary style="cursor:pointer;font-weight:750;color:#087e72">↻ Vaak en recent gebruikt <span id="quickCount" class="small"></span> · tik om uit te klappen</summary><div style="margin-top:10px"><div class="quickTabs"><button type="button" id="quickFav" class="active">↻ Vaak gebruikt</button><button type="button" id="quickRecent">🕘 Recent</button></div><div id="quickProducts"></div><p class="small">Vaak gebruikte en recente producten worden op dit apparaat bewaard.</p></div></details><div id="results"></div></section>
 <div id="historyEditingBanner" class="historyEditingBanner" hidden><strong id="historyEditingTitle"></strong><div class="small">Je voegt producten toe aan de gekozen datum. Bij een toekomstige datum is dit een planning, geen werkelijk gegeten voeding.</div><button type="button" id="historyEditingCancel">Terug naar Historie</button></div><section class="card" id="calculator" hidden><div class="productSectionHeading"><span class="stepBubble">2</span><div><h2>Hoeveelheid en voedingswaarden</h2><span>Kies gram of per stuk en voeg het product toe aan een maaltijd.</span></div></div><div class="selectedProductRow"><p id="chosen">Kies eerst een product.</p><button type="button" id="selectedFavorite" class="mutedbtn" hidden aria-pressed="false">↻ Vaak gebruikt</button></div>
 <div id="ownProductPhoto" hidden>
   <div id="ownProductPhotoPreview"></div>
@@ -2324,7 +2324,161 @@ async function lookupBarcode(){
  if(!product)for(const host of ['world.openfoodfacts.org','nl.openfoodfacts.org']){try{const d=await get('https://'+host+'/api/v2/product/'+code+'.json');const p=d.product,n=p?.nutriments||{};const candidate={code,barcode:code,name:p?.product_name_nl||p?.product_name,brand:p?.brands,quantity:p?.quantity,protein:n.proteins_100g,kcal:n['energy-kcal_100g'],fat:n.fat_100g,satFat:n['saturated-fat_100g'],carbs:n.carbohydrates_100g,sugar:n.sugars_100g,fiber:n.fiber_100g,salt:n.salt_100g,image:p?.image_front_url};if(candidate.name&&valid(candidate)){product=candidate;break}}catch(e){}}
  if(product){choose({...product});$('status').textContent='Product via barcode gevonden. Controleer de hoeveelheid en voedingswaarden.';}else{$('status').textContent='Barcode '+code+' herkend, maar geen product met eiwit en kcal gevonden. Zoek op naam of voer het etiket handmatig in.';}
 }
-$('barcodeLookup').onclick=lookupBarcode;$('barcodeManual').onkeydown=e=>{if(e.key==='Enter')lookupBarcode()};$('scanStop').onclick=stopBarcodeCamera;
+
+let onlineBarcodeRequest;
+$('barcodeManual').addEventListener('input',()=>{
+ onlineBarcodeRequest?.abort();
+ onlineBarcodeRequest=undefined;
+ $('barcodeOnlineResult').hidden=true;
+});
+$('barcodeOnline').onclick=async()=>{
+ onlineBarcodeRequest?.abort();
+ const readCode=()=>$('barcodeManual').value.replace(/\D/g,'');
+ const code=readCode();
+ const result=$('barcodeOnlineResult');
+ result.hidden=false;
+ if(!/^\d{8,14}$/.test(code)){
+  result.textContent='Scan een barcode of voer 8 tot 14 cijfers in.';
+  return;
+ }
+ const request=new AbortController();
+ onlineBarcodeRequest=request;
+ const timeout=setTimeout(()=>request.abort(),6500);
+ result.textContent='Open Food Facts raadplegen…';
+ try{
+  const fields='product_name_nl,product_name,nutriments,last_modified_t';
+  const url='https://world.openfoodfacts.org/api/v3/product/'+code+'?fields='+fields;
+  const response=await fetch(url,{headers:{Accept:'application/json'},signal:request.signal,cache:'no-store'});
+  if(onlineBarcodeRequest!==request||readCode()!==code)return;
+  if(response.status===404){
+   result.textContent='Deze barcode staat niet in Open Food Facts.';
+   return;
+  }
+  if(!response.ok)throw Error('Open Food Facts niet bereikbaar');
+  const data=await response.json();
+  if(onlineBarcodeRequest!==request||readCode()!==code)return;
+  if(!data.product){
+   result.textContent='Deze barcode staat niet in Open Food Facts.';
+   return;
+  }
+  const p=data.product;
+  const n=p.nutriments||{};
+  const value=(input,decimals,unit)=>knownNutrient(input)&&Number(input)>=0
+   ? Number(input).toLocaleString('nl-NL',{maximumFractionDigits:decimals})+' '+unit
+   : 'onbekend';
+  const date=Number(p.last_modified_t)>0
+   ? ' · Productrecord bijgewerkt op '+new Date(Number(p.last_modified_t)*1000).toLocaleDateString('nl-NL')
+   : '';
+  result.textContent=(p.product_name_nl||p.product_name||code)+' · Open Food Facts, per 100 g/ml'
+   +' · Eiwit '+value(n.proteins_100g,2,'g')+' · Energie '+value(n['energy-kcal_100g'],0,'kcal')+date;
+ }catch(error){
+  if(onlineBarcodeRequest===request&&readCode()===code){
+   result.textContent='Online opzoeken lukt nu niet. Probeer het opnieuw of controleer het etiket.';
+  }
+ }finally{
+  clearTimeout(timeout);
+ }
+};
+$('barcodeLookup').onclick=lookupBarcode;
+(function(){
+ const panel=$('supermarketLiveResults'), status=$('supermarketLiveStatus');
+ let running=false;
+ function button(text, handler){
+  const b=document.createElement('button');b.type='button';b.className='mutedbtn';b.textContent=text;b.onclick=handler;return b;
+ }
+ async function call(store,action,params){
+  const token=localStorage.getItem('julia-diary-device-token-v1');
+  if(!token)throw Error('Koppel dit toestel eerst via het dagboek.');
+  const r=await fetch('/api/supermarket-live',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({store,action,...params}),signal:AbortSignal.timeout(180000)});
+  const data=await r.json().catch(()=>null);
+  if(!r.ok||!data)throw Error(data?.error||'De supermarkt-API is nog niet beschikbaar.');
+  return data;
+ }
+ const shop=store=>store==='albertheijn'?'Albert Heijn':'Jumbo';
+ async function run(message, fn){
+  if(running)return;
+  running=true;status.textContent=message;
+  try{await fn()}catch(e){status.textContent=e.message||'Ophalen mislukt.'}
+  finally{running=false}
+ }
+ function renderCard(item,store){
+  const row=document.createElement('div');row.className='result';
+  if(typeof item.image==='string'&&/^https:\/\//i.test(item.image)){
+   const img=document.createElement('img');img.src=item.image;img.alt='';img.loading='lazy';img.style.cssText='width:48px;height:48px;object-fit:contain';row.append(img);
+  }
+  const name=document.createElement('div');name.className='details';name.textContent=item.title+(item.size?' · '+item.size:'');row.append(name);
+  row.append(button('Voedingswaarden',()=>run('Voedingswaarden ophalen…',async()=>{
+   const data=await call(store,'product',{id:item.id});
+   showDetail(data.product,store);
+  })));
+  panel.append(row);
+ }
+ function showDetail(data,store){
+  if(!data?.title)throw Error('Geen productdetails ontvangen.');
+  const columns=data.nutrition?.columns||[];
+  const offset=/^(soort|nutrient|voedingswaarde)$/i.test(String(columns[0]).trim())?1:0;
+  const col=columns.findIndex(c=>/\b100\s*(?:g(?:ram)?\b|ml\b|milliliter\b)/i.test(c));
+  panel.replaceChildren();
+  const title=document.createElement('strong');title.textContent=data.title+' · '+shop(store);panel.append(title);
+  if(col<offset){status.textContent='Geen voedingswaarden per 100 gram of ml gevonden.';return}
+  const perMl=/ml|milliliter/i.test(columns[col]);
+  const product={name:data.title,brand:data.brand||shop(store),store:shop(store),quantity:data.quantity,image:data.image,source:'Scavio · '+shop(store),url:data.url,code:data.barcode,barcode:data.barcode};
+  const fields=[
+   [/^energie/i,'kcal','kcal'],[/^eiwit/i,'protein','g'],[/^vet(?:ten)?$/i,'fat','g'],[/^(?:waarvan )?verzadig/i,'satFat','g'],[/^(?:waarvan )?onverzadig/i,'unsatFat','g'],[/^koolhydraten/i,'carbs','g'],[/suiker/i,'sugar','g'],[/vezel/i,'fiber','g'],[/^zout/i,'salt','g'],
+   [/^calcium/i,'calcium','mg'],[/^ijzer/i,'iron','mg'],[/^magnesium/i,'magnesium','mg'],[/^zink/i,'zinc','mg'],[/^selen/i,'selenium','µg'],[/^jodium/i,'iodine','µg'],[/^vitamine b2\b/i,'vitaminB2','mg'],[/^vitamine b12\b/i,'vitaminB12','µg'],[/^vitamine d\b/i,'vitaminD','µg']
+  ];
+  const table=document.createElement('div');table.className='small';
+  for(const row of data.nutrition.rows||[]){
+   const raw=row.values?.[col-offset];
+   if(raw==null||!row.name)continue;
+   const line=document.createElement('div');line.textContent=row.name+' · '+raw;table.append(line);
+   const field=fields.find(([re])=>re.test(row.name));
+   if(!field||/^[<>≤≥]/.test(String(raw).trim()))continue;
+   const val=String(raw).match(/(\d+(?:[.,]\d+)?)\s*(kcal|mg|µg|μg|ug|g)\b/gi)||[];
+   for(const token of val){
+    const m=token.match(/^(\d+(?:[.,]\d+)?)\s*(kcal|mg|µg|μg|ug|g)$/i);
+    if(!m)continue;
+    const unit=m[2].toLowerCase().replace(/[μu]/g,'µ');
+    const value=Number(m[1].replace(',','.'));
+    const target=field[2],factor={g:1,mg:0.001,'µg':0.000001};
+    if(target==='kcal'&&unit==='kcal')product[field[1]]=value;
+    else if(factor[target]&&factor[unit])product[field[1]]=value*factor[unit]/factor[target];
+   }
+  }
+  status.textContent='Voedingswaarden per '+(perMl?'100 ml':'100 g')+' · '+shop(store);
+  panel.append(table);
+  if(!knownNutrient(product.protein)||!knownNutrient(product.kcal)){
+   const p=document.createElement('p');p.className='small';p.textContent='Eiwit of kcal ontbreekt of staat als grenswaarde vermeld. Controleer het etiket.';panel.append(p);return;
+  }
+  let weight;
+  if(perMl){
+   const label=document.createElement('label');label.textContent='Gewicht van 100 ml (gram, zelf gemeten)';
+   weight=document.createElement('input');weight.type='number';weight.min='0.1';weight.step='0.1';weight.inputMode='decimal';label.append(weight);panel.append(label);
+  }
+  panel.append(button('Gebruik dit product',()=>{
+   if(perMl){
+    const grams=Number(weight.value);
+    if(!(grams>0&&Number.isFinite(grams))){status.textContent='Vul eerst het gewicht van 100 ml in.';return}
+    for(const [,key] of fields)if(knownNutrient(product[key]))product[key]=product[key]*100/grams;
+   }
+   panel.replaceChildren();status.textContent='Product opgehaald via '+shop(store)+'. Controleer de hoeveelheid.';
+   choose(product);
+  }));
+ }
+ for(const [id,store] of [['searchLiveAH','albertheijn'],['searchLiveJumbo','jumbo']]){
+  $(id).onclick=()=>{
+   const query=$('query').value.trim();
+   if(query.length<2){status.textContent='Vul eerst een productnaam in.';return}
+   run('Zoeken bij '+shop(store)+'…',async()=>{
+    panel.replaceChildren();
+    const data=await call(store,'search',{query});
+    for(const item of data.items||[])renderCard(item,store);
+    status.textContent=data.items?.length?data.items.length+' producten bij '+shop(store)+' · kies een product':'Geen producten gevonden bij '+shop(store)+'.';
+   });
+  };
+ }
+})();
+$('barcodeManual').onkeydown=e=>{if(e.key==='Enter')lookupBarcode()};$('scanStop').onclick=stopBarcodeCamera;
 function loadZXing(){
  if(window.ZXing?.BrowserMultiFormatReader)return Promise.resolve();
  if(window.__zxingLoadPromise)return window.__zxingLoadPromise;
