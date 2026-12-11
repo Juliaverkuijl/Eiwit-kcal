@@ -2613,11 +2613,36 @@ function renderEnergyFood(){
  table(['Gemiddeld per dag','Periode','Vorige'],[['kcal','k'],['Eiwit (g)','p'],['Koolhydraten (g)','c'],['Suikers (g)','s'],['Overige koolhydraten (g)','other'],['Vet (g)','f'],['Kcal uit koolhydraten + vet','non']].map(([l,k])=>[l,avg(current,k),avg(prev,k)]));
  const valid=complete(current).filter(d=>d.k!==null&&d.non!==null&&d.k>0);
  if(valid.length){const mean=k=>valid.reduce((a,d)=>a+d[k],0)/valid.length;add('h3','Energie buiten eiwit');add('p',`${fmtN(mean('non'))} kcal per dag uit koolhydraten en vet · ${Math.round(100*mean('non')/mean('k'))}% van geregistreerde kcal (schatting, ${valid.length} dagen).`);}
- const summary=document.createElement('div');summary.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0';root.prepend(summary);
- const tile=(label,value,detail)=>{const b=add('div','',summary);b.style.cssText='padding:10px;border:1px solid #5555;border-radius:12px';add('small',label,b);const v=add('strong',value,b);v.style.cssText='display:block;font-size:22px';add('small',detail,b)};
  const meanOf=(ds,k)=>{const v=ds.filter(d=>d[k]!==null);return v.length?v.reduce((a,d)=>a+d[k],0)/v.length:null};
- const closed=complete(current), mk=meanOf(closed,'k'), mn=meanOf(valid,'non');
- tile('Gem. energie',fmtN(mk)+' kcal',closed.length+' afgesloten dagen');tile('Energie buiten eiwit',fmtN(mn)+' kcal',valid.length+' dagen met bekende macro’s');tile('Koolhydraten',fmtN(meanOf(closed,'c'))+' g','4 kcal per gram');tile('Vetten',fmtN(meanOf(closed,'f'))+' g','9 kcal per gram');
+ const closed=complete(current), previous=complete(prev), mk=meanOf(closed,'k'), mn=meanOf(valid,'non');
+ const summary=document.createElement('section');summary.style.cssText='border:1px solid #8885;border-radius:12px;padding:12px;margin:10px 0;';root.prepend(summary);
+ add('h3','Energie & voedingsreferenties',summary);add('small',`${closed.length}/${n} afgesloten dagen · vorige periode: ${previous.length} dagen`,summary);
+ const num=(v,d=0)=>v===null?'—':v.toLocaleString('nl-NL',{maximumFractionDigits:d,minimumFractionDigits:0});
+ const signed=(v,d=0)=>(v>0?'+':v<0?'−':'')+num(Math.abs(v),d);
+ const metric=(label,k,unit,lo,hi,max,note,dec=0,custom=null)=>{
+ const v=meanOf(closed,k),old=meanOf(previous,k),box=add('div','',summary);box.style.cssText='padding:6px 0';
+ const row=add('div','',box);row.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px';add('strong',label,row);const value=add('strong',num(v,dec)+(v===null?'':' '+unit),row);value.style.fontSize='16px';
+ if(max&&v!==null){const track=add('div','',box);track.style.cssText='position:relative;height:6px;border-radius:6px;background:#8883;margin:8px auto;width:'+(k==='s'?'100%':'48%');if(lo!==null){const range=add('div','',track);range.style.cssText=`position:absolute;left:${100*lo/max}%;width:${Math.max(1,100*(hi-lo)/max)}%;height:100%;background:#76b99e;border-radius:3px`;const marker=add('div','',track);marker.style.cssText=`position:absolute;left:${Math.min(99,100*v/max)}%;top:-3px;height:12px;width:2px;background:currentColor`;}else{const fill=add('div','',track);fill.style.cssText=`width:${Math.min(100,100*(custom??v/max*100))}%;height:100%;background:#6294c9;border-radius:6px`;}}
+ const sub=add('div','',box);sub.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;flex-wrap:wrap';add('span',note,sub);const comparison=add('span',old===null||v===null?'Vorige: onvoldoende gegevens':`Vorige ${num(old,dec)} · ${signed(v-old,dec)} ${unit}${old>0?' ('+signed(100*(v-old)/old,1)+'%)':''}`,sub);comparison.style.cssText='margin-left:auto;text-align:right;font-weight:600';
+ const counts=add('small',`${closed.filter(d=>d[k]!==null).length}/${previous.filter(d=>d[k]!==null).length} dagen (nu/vorige)`,box);counts.style.cssText='display:block;text-align:right;font-size:10px;opacity:.7';
+ };
+ metric('Totale energie','k','kcal',1500,1500,Math.max(1800,mk||0),'Doel: 1.500 kcal'+(mk===null?'':' · '+num(100*mk/1500)+'%'));
+ metric('Koolhydraten','c','g',168.75,243.75,Math.max(300,meanOf(closed,'c')||0),'Referentie: 169–244 g');
+ metric('Vetten','f','g',1500*.25/9,1500*.35/9,Math.max(80,meanOf(closed,'f')||0),'Referentie: 42–58 g');
+ const limit=proteinLimitForDate(localDate());metric('Eiwitten','p','g',limit,limit,Math.max(30,meanOf(closed,'p')||0),'Huidige limiet: '+num(limit,1)+' g',1);
+ add('hr','',summary);
+ const sugarDays=closed.filter(d=>d.s!==null&&d.c!==null&&d.c>0&&d.s<=d.c);const sugarShare=sugarDays.length?100*meanOf(sugarDays,'s')/meanOf(sugarDays,'c'):null;
+ metric('Suikers totaal','s','g',null,null,sugarShare===null?null:100,(sugarShare===null?'Aandeel onbekend':num(sugarShare)+'% van koolhydraten')+' · geen vaste bovengrens',1,sugarShare);
+ metric('Overige koolhydraten','other','g',null,null,null,'Niet automatisch langzaam verteerbaar',1);
+ const free=add('div','Vrije suikers: onbekend · WHO-referentie <37,5 g bij 1.500 kcal.',summary);free.style.cssText='font-size:12px;padding:6px 0';
+ add('hr','',summary);
+ metric('Energie buiten eiwit','non','kcal',null,null,null,valid.length?num(100*mn/meanOf(valid,'k'))+'% van geregistreerde energie (vergelijkbare dagen)':'Geen vastgestelde OTC-grens');
+ const weights=growthMeasurements.filter(m=>Number(m.weight)>0&&m.date<=end).sort((a,b)=>b.date.localeCompare(a.date));if(weights.length&&mk!==null){const w=weights[0];const r=add('div','',summary);r.style.cssText='display:flex;justify-content:space-between;font-size:13px;padding:6px 0';add('strong','Energie per kg lichaamsgewicht',r);add('strong',num(mk/Number(w.weight),1)+' kcal/kg',r);add('small','Gewicht: '+num(Number(w.weight),1)+' kg ('+w.date+')',summary);}
+ add('small','Algemene referenties bij 1.500 kcal, geen OTC-veiligheidsgrenzen. Historische eiwitlimieten verschillen; vergelijk perioden met aandacht voor ontbrekende dagen.',summary);
+ root.replaceChildren(summary);
+ if(fallback)add('small','Getoond tot laatste geregistreerde dag: '+latest,summary);
+ if(!recorded.length)add('small','Geen geladen dagboekregistraties. Controleer synchronisatie.',summary);
+ return;
  const chart=add('div','');add('h3','Energie per dag · inclusief open dagen',chart);
  for(const d of current.filter(d=>d.a.length).slice(0,30)){const line=add('div','',chart);line.style.cssText='display:grid;grid-template-columns:85px 1fr 85px;gap:6px;align-items:center;margin:5px 0;font-size:12px';add('span',d.date.slice(5)+(d.closed?'':' *'),line);const track=add('div','',line);track.style.cssText='height:12px;background:#8883;border-radius:6px;overflow:hidden';const bar=add('div','',track);bar.style.cssText='height:100%;width:'+Math.min(100,(d.k??0)/1500*100)+'%;background:'+(d.k===null||!d.closed?'#888':d.k>=1500?'#269568':'#d65c50');add('span',fmtN(d.k)+' kcal',line)}
  add('small','* Open dag: voorlopig. Grafiek toont maximaal 30 recente geregistreerde dagen; tabel hieronder toont de volledige selectie.',chart);
@@ -4559,26 +4584,7 @@ body:has(#dietistPage:not([hidden])) header.top{display:none!important}
     const payload=JSON.stringify(reportData()).replace(/</g,'\\u003c');
     const page='<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voedingsdagboek Julia</title>'
       +'<style>body{margin:0;background:#f3f7f4;font:16px system-ui}main{max-width:920px;margin:auto;padding:16px}*{box-sizing:border-box}@media print{body{background:white}main{max-width:none;padding:0}}</style><style id="dietReportStyle">'+style+'</style></head>'
-      +'<body><main class="diet-report" id="dietReport"></main><script>('+mountDietReport.toString()+')(document.getElementById("dietReport"),'+payload+');<'+ '/script><style>.navinner{grid-template-columns:repeat(7,minmax(0,1fr))!important}</style><script id="sharedProductPhotos20261211">
-const photoSyncPrefix='julia-product-photo-v1:';
-let photoSyncBusy=false,photoSyncCursor=0,photoSyncToken='',photoRemote=new Map();
-function photoStoreRequest(store,mode,fn){return openProductPhotoDatabase().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(store,mode),r=fn(tx.objectStore(store));tx.oncomplete=()=>resolve(r.result);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)}))}
-async function queueSharedProductPhoto(key,image){await photoStoreRequest('photoChanges','readwrite',s=>s.put({image,updated:Date.now()},key));void syncProductPhotos()}
-async function copySharedProductPhoto(oldProduct,newProduct){try{const image=await productPhotoRecord(oldProduct);if(image&&!await productPhotoRecord(newProduct)){await productPhotoRecord(newProduct,image);await queueSharedProductPhoto(smartNormalize(newProduct.name),image);if(selected===newProduct)renderOwnProductPhoto()}}catch(e){console.warn('Foto kopiëren',e)}}
-async function photoEntries(store){const keys=await photoStoreRequest(store,'readonly',s=>s.getAllKeys());const values=await photoStoreRequest(store,'readonly',s=>s.getAll());return keys.map((k,i)=>[k,values[i]])}
-async function syncProductPhotos(){if(photoSyncBusy||!syncReady||!syncToken||!navigator.onLine)return;photoSyncBusy=true;try{
- if(photoSyncToken!==syncToken){photoSyncToken=syncToken;photoSyncCursor=0;photoRemote=new Map()}
- const req=async(method,body)=>{const r=await fetch('/api/shared'+(method==='GET'?'?after='+encodeURIComponent(photoSyncCursor):''),{method,headers:{Authorization:'Bearer '+syncToken,'Content-Type':'application/json'},cache:'no-store',...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||'Fotosynchronisatie mislukt');return d};
- for(let page=0;page<100;page++){const d=await req('GET');for(const op of d.ops||[]){if(!op.key?.startsWith(photoSyncPrefix))continue;const k=op.key.slice(photoSyncPrefix.length),v=op.value;if(v&&Number.isFinite(v.updated)&&(!photoRemote.has(k)||v.updated>=photoRemote.get(k).updated))photoRemote.set(k,v)}photoSyncCursor=d.cursor??photoSyncCursor;if(!d.hasMore)break;if(page===99)throw Error('Meer fotowijzigingen beschikbaar')}
- const changes=new Map(await photoEntries('photoChanges'));const local=new Map(await photoEntries('photos'));let changed=false;
- for(const [k,image] of local){if(!changes.has(k)&&!photoRemote.has(k)){const v={image,updated:Date.now()};await photoStoreRequest('photoChanges','readwrite',s=>s.put(v,k));changes.set(k,v)}}
- for(const [k,v] of photoRemote){const pending=changes.get(k);if(pending&&pending.updated>v.updated)continue;const current=await photoStoreRequest('photoChanges','readonly',s=>s.get(k));if(current&&current.updated>v.updated)continue;if(v.image!==null&&!/^data:image\/jpeg;base64,/i.test(v.image||''))continue;if((local.get(k)||null)!==v.image){await photoStoreRequest('photos','readwrite',s=>v.image===null?s.delete(k):s.put(v.image,k));changed=true}if(pending&&current?.updated===pending.updated)await photoStoreRequest('photoChanges','readwrite',s=>s.delete(k));changes.delete(k)}
- for(const [k,v] of changes){await req('POST',{ops:[{opId:crypto.randomUUID(),key:photoSyncPrefix+k,value:v}]});photoRemote.set(k,v);const current=await photoStoreRequest('photoChanges','readonly',s=>s.get(k));if(current?.updated===v.updated)await photoStoreRequest('photoChanges','readwrite',s=>s.delete(k))}
- if(changed){renderOwnProductPhoto();if(document.activeElement===$('query'))showSuggestions()}
- if($('ownProductPhotoStatus').textContent.includes('cloudsynchronisatie volgt'))$('ownProductPhotoStatus').textContent='Foto gesynchroniseerd.';
- }catch(e){console.warn('Productfoto synchronisatie:',e);if(selected)$('ownProductPhotoStatus').textContent='Foto lokaal beschikbaar; cloudsynchronisatie nog niet gelukt.'}finally{photoSyncBusy=false}}
-setInterval(()=>{if(!document.hidden)void syncProductPhotos()},30000);window.addEventListener('focus',()=>void syncProductPhotos());window.addEventListener('online',()=>void syncProductPhotos());setTimeout(()=>void syncProductPhotos(),5000);
-</script>
+      +'<body><main class="diet-report" id="dietReport"></main><script>('+mountDietReport.toString()+')(document.getElementById("dietReport"),'+payload+');<'+ '/script><style>.navinner{grid-template-columns:repeat(7,minmax(0,1fr))!important}</style>
 </body></html>';
     const url=URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}));
     const a=d.createElement('a');
