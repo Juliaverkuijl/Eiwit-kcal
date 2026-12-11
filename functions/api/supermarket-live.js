@@ -19,7 +19,13 @@ export async function onRequestPost({request, env}) {
   const {store, action, query, id} = body ?? {};
   if (!['albertheijn', 'jumbo'].includes(store)) return json({error: 'Kies AH of Jumbo.'}, 400);
   let input;
-  if (action === 'search' && typeof query === 'string' && query.trim().length >= 2 && query.length <= 120) {
+  let endpoint = '/api/v1/' + store + '/' + action;
+  if (action === 'barcode' && typeof query === 'string' && /^(?:\d{8}|\d{12}|\d{13}|\d{14})$/.test(query)) {
+    const gtin = query.padStart(14,'0');
+    const site = store === 'albertheijn' ? 'ah.nl/producten/product/' : 'jumbo.com/producten/';
+    input = {query: 'site:' + site + ' ("' + gtin + '" OR "' + query + '")', hl:'nl', gl:'nl'};
+    endpoint = '/api/v2/google';
+  } else if (action === 'search' && typeof query === 'string' && query.trim().length >= 2 && query.length <= 120) {
     input = {query: query.trim()};
   } else if (action === 'product' && typeof id === 'string' &&
     (store === 'albertheijn' ? /^wi\d+$/.test(id) : /^[A-Za-z0-9]{3,32}$/.test(id))) {
@@ -49,7 +55,7 @@ export async function onRequestPost({request, env}) {
   const timeoutId = setTimeout(() => controller.abort(), 170000);
   let phase = 'verbinding';
   try {
-    const response = await fetch(base + '/api/v1/' + store + '/' + action, {
+    const response = await fetch(base + endpoint, {
       method: 'POST', redirect: 'manual', signal: controller.signal,
       headers, body: JSON.stringify(input)
     });
@@ -70,6 +76,26 @@ export async function onRequestPost({request, env}) {
       return json({error: 'Scavio antwoordde met HTTP ' + response.status + ', maar gaf geen geldig JSON-antwoord.'}, 502);
     }
     phase = 'productgegevens';
+    if (action === 'barcode') {
+      const results = payload?.organic_results ?? payload?.data?.organic_results;
+      if (!Array.isArray(results)) return json({error:'Ongeldig antwoord van barcodezoekdienst.'},502);
+      const items = [];
+      const seen = new Set();
+      for (const result of results) {
+        let url;
+        try { url = new URL(result.link); } catch { continue; }
+        if (url.protocol !== 'https:') continue;
+        const host = url.hostname.toLowerCase();
+        const id = store === 'albertheijn'
+          ? (['ah.nl','www.ah.nl'].includes(host) && url.pathname.match(/^\/producten\/product\/(wi\d+)(?:\/|$)/i)?.[1])
+          : (['jumbo.com','www.jumbo.com'].includes(host) && url.pathname.match(/^\/producten\/[^/]+-(\d+[a-z0-9]{1,16})\/?$/i)?.[1]);
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        items.push({id, title:String(result.title || 'Supermarktproduct').slice(0,160)});
+        if (items.length >= 6) break;
+      }
+      return json({items});
+    }
     const data = payload?.data;
     if (!data) return json({error: 'Scavio gaf geen productgegevens terug.'}, 502);
     if (action === 'search') {
@@ -80,7 +106,7 @@ export async function onRequestPost({request, env}) {
       })).filter(item => item.id && item.title)});
     }
     return json({product: {
-      title: data.title, brand: data.brand, quantity: data.size, barcode: data.gtin13,
+      title: data.title, brand: data.brand, quantity: data.size, barcode: data.gtin13 || data.gtin14,
       url: data.url, image: data.image, nutrition: data.nutrition
     }});
   } catch (error) {
