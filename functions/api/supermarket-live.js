@@ -8,7 +8,11 @@ export async function onRequestPost({request, env}) {
   const authorization = request.headers.get('Authorization');
   const token = (authorization || '').replace(/^Bearer\s+/i, '');
   if (!/^[a-f0-9]{64}$/.test(token)) return json({error: 'Koppel eerst dit toestel.'}, 401);
-  if (!env.SCAVIO_API_KEY) return json({error: 'SCAVIO_API_KEY ontbreekt in Cloudflare.'}, 503);
+  const apiKey = String(env.SCAVIO_API_KEY || '').trim();
+  if (!apiKey) return json({error: 'SCAVIO_API_KEY ontbreekt in Cloudflare.'}, 503);
+  if (!/^sk_[A-Za-z0-9_-]+$/.test(apiKey)) {
+    return json({error: 'SCAVIO_API_KEY lijkt onvolledig of bevat ongeldige tekens. Gebruik de volledige sleutel.'}, 503);
+  }
 
   let body;
   try { body = await request.json(); } catch { return json({error: 'Ongeldige aanvraag.'}, 400); }
@@ -39,20 +43,34 @@ export async function onRequestPost({request, env}) {
     return json({error: 'De controle van de gekoppelde telefoon is mislukt (D1).'}, 503);
   }
 
+  const base = 'https://api.scavio.dev';
+  const headers = {Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json', Accept: 'application/json'};
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 170000);
+  let phase = 'verbinding';
   try {
-    const response = await fetch('https://api.scavio.dev/api/v1/' + store + '/' + action, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(180000),
-      headers: {Authorization: 'Bearer ' + env.SCAVIO_API_KEY, 'Content-Type': 'application/json'},
-      body: JSON.stringify(input)
+    const response = await fetch(base + '/api/v1/' + store + '/' + action, {
+      method: 'POST', redirect: 'manual', signal: controller.signal,
+      headers, body: JSON.stringify(input)
     });
     if (!response.ok) {
       const message = response.status === 429 ? 'Scavio: aanvraaglimiet bereikt. Probeer later opnieuw.'
-        : response.status === 401 ? 'Scavio accepteert de API-sleutel niet.'
-        : response.status === 402 ? 'Scavio: onvoldoende credits.'
-        : 'Scavio antwoordde met HTTP ' + response.status + '. Probeer het later opnieuw.';
+        : response.status === 401 ? 'Scavio accepteert de API-sleutel niet (401).'
+        : response.status === 402 ? 'Scavio: onvoldoende credits (402).'
+        : response.status === 403 ? 'Scavio geeft geen toegang tot deze API (403).'
+        : 'Scavio antwoordde met HTTP ' + response.status + '.';
       return json({error: message}, 502);
     }
-    const {data} = await response.json();
+    phase = 'JSON-antwoord';
+    const raw = await response.text();
+    let payload;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      return json({error: 'Scavio antwoordde met HTTP ' + response.status + ', maar gaf geen geldig JSON-antwoord.'}, 502);
+    }
+    phase = 'productgegevens';
+    const data = payload?.data;
     if (!data) return json({error: 'Scavio gaf geen productgegevens terug.'}, 502);
     if (action === 'search') {
       if (!Array.isArray(data.items)) return json({error: 'Ongeldig zoekresultaat.'}, 502);
@@ -66,7 +84,16 @@ export async function onRequestPost({request, env}) {
       url: data.url, image: data.image, nutrition: data.nutrition
     }});
   } catch (error) {
-    const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
-    return json({error: timeout ? 'Scavio reageert niet op tijd.' : 'Cloudflare kan Scavio niet bereiken of het antwoord verwerken.'}, 502);
+    if (controller.signal.aborted) return json({error: 'Scavio reageert niet op tijd.'}, 502);
+    // Keep credentials and response content private. Report the error type and a
+    // short sanitized message only to authenticated devices.
+    const message = String(error?.message || error?.name || 'onbekende fout')
+      .split(apiKey).join('[verborgen]')
+      .replace(/sk_[a-z0-9_-]+/gi, '[verborgen]')
+      .replace(/[\r\n]/g, ' ')
+      .slice(0, 160);
+    return json({error: 'Scavio-fout bij ' + phase + ': ' + message}, 502);
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
