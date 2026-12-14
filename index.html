@@ -1574,7 +1574,7 @@ $('manualPhotoChoose').onclick=()=>$('manualPhotoFile').click();
 $('manualPhotoFile').onchange=async()=>{const file=$('manualPhotoFile').files[0];if(!file)return;try{manualPhotoImage=await resizeProductPhoto(file);$('manualPhotoPreview').src=manualPhotoImage;$('manualPhotoPreview').hidden=false;$('manualPhotoRemove').hidden=false;$('manualPhotoChoose').textContent='Afbeelding wijzigen';$('manualPhotoStatus').textContent='Wordt opgeslagen bij gebruik van de voedingswaarden.';}catch(e){$('manualPhotoStatus').textContent='Afbeelding kon niet worden geopend.';}finally{$('manualPhotoFile').value='';}};
 $('manualPhotoRemove').onclick=()=>{manualPhotoImage=null;$('manualPhotoPreview').hidden=true;$('manualPhotoPreview').removeAttribute('src');$('manualPhotoRemove').hidden=true;$('manualPhotoChoose').textContent='📷 Afbeelding toevoegen';$('manualPhotoStatus').textContent='';};
 $('manualBasis').onchange=()=>{$('manualPortionBox').hidden=$('manualBasis').value!=='portion'};
-$('manualChoose').onclick=()=>{const parse=id=>Number(String($(id).value).replace(',','.'));const name=$('manualName').value.trim()||'Handmatig ingevoerd product';const protein=parse('manualProtein'),kcal=parse('manualKcal');const portionMode=$('manualBasis').value==='portion',weight=parse('manualPortion');if(['manualProtein','manualKcal'].every(id=>$(id).value.trim()==='')){$('manualError').textContent='Vul minimaal eiwit of calorieën in.';return}if(['manualProtein','manualKcal'].some(id=>$(id).value.trim()!==''&&(!Number.isFinite(parse(id))||parse(id)<0))){$('manualError').textContent='Controleer eiwit en calorieën.';return}if(['manualSugar','manualFat','manualCarbs','manualSatFat','manualUnsatFat','manualFiber','manualSalt','manualSodium'].some(id=>$(id).value.trim()!==''&&(!Number.isFinite(parse(id))||parse(id)<0))){$('manualError').textContent='Controleer suikers, vetten en koolhydraten.';return}if(portionMode&&(!Number.isFinite(weight)||weight<=0)){$('manualError').textContent='Vul het gewicht per stuk in om correct te rekenen.';return}$('manualError').textContent='';const factor=portionMode?100/weight:1;choose({name,brand:'Zelf ingevoerd',store:'Handmatig',protein:$('manualProtein').value.trim()===''?null:protein*factor,kcal:$('manualKcal').value.trim()===''?null:kcal*factor,...Object.fromEntries([['manualSugar','sugar'],['manualFat','fat'],['manualCarbs','carbs'],['manualSatFat','satFat'],['manualUnsatFat','unsatFat'],['manualFiber','fiber'],['manualSalt','salt'],['manualSodium','sodium']].map(([id,k])=>[k,$(id).value.trim()===''?null:parse(id)*factor])),...Object.fromEntries(Object.entries(window.manualScanExtraValues?.()||{}).map(([k,v])=>[k,v*factor])),portion:portionMode?{grams:weight,source:'stuk'}:null});if(manualPhotoImage){const photo=manualPhotoImage;productPhotoRecord({name},photo).then(()=>{if(selected?.name===name)renderOwnProductPhoto();if(manualPhotoImage===photo)$('manualPhotoRemove').click();$('manualPhotoStatus').textContent='Afbeelding opgeslagen op dit apparaat.';}).catch(()=>$('manualPhotoStatus').textContent='Afbeelding opslaan mislukt. Probeer opnieuw.');}};
+$('manualChoose').onclick=()=>{const parse=id=>Number(String($(id).value).replace(',','.'));const name=$('manualName').value.trim()||'Handmatig ingevoerd product';const protein=parse('manualProtein'),kcal=parse('manualKcal');const portionMode=$('manualBasis').value==='portion',weight=parse('manualPortion');if(['manualProtein','manualKcal'].every(id=>$(id).value.trim()==='')){$('manualError').textContent='Vul minimaal eiwit of calorieën in.';return}if(['manualProtein','manualKcal'].some(id=>$(id).value.trim()!==''&&(!Number.isFinite(parse(id))||parse(id)<0))){$('manualError').textContent='Controleer eiwit en calorieën.';return}if(['manualSugar','manualFat','manualCarbs','manualSatFat','manualUnsatFat','manualFiber','manualSalt','manualSodium'].some(id=>$(id).value.trim()!==''&&(!Number.isFinite(parse(id))||parse(id)<0))){$('manualError').textContent='Controleer suikers, vetten en koolhydraten.';return}if(portionMode&&(!Number.isFinite(weight)||weight<=0)){$('manualError').textContent='Vul het gewicht per stuk in om correct te rekenen.';return}$('manualError').textContent='';const factor=portionMode?100/weight:1;choose({name,brand:'Zelf ingevoerd',store:'Handmatig',protein:$('manualProtein').value.trim()===''?null:protein*factor,kcal:$('manualKcal').value.trim()===''?null:kcal*factor,...Object.fromEntries([['manualSugar','sugar'],['manualFat','fat'],['manualCarbs','carbs'],['manualSatFat','satFat'],['manualUnsatFat','unsatFat'],['manualFiber','fiber'],['manualSalt','salt'],['manualSodium','sodium']].map(([id,k])=>[k,$(id).value.trim()===''?null:parse(id)*factor])),...Object.fromEntries(Object.entries(window.manualScanExtraValues?.()||{}).map(([k,v])=>[k,v*factor])),portion:portionMode?{grams:weight,source:'stuk'}:null});if(manualPhotoImage){const photo=manualPhotoImage;productPhotoRecord({name},photo).then(()=>{if(selected?.name===name)renderOwnProductPhoto();if(manualPhotoImage===photo)$('manualPhotoRemove').click();$('manualPhotoStatus').textContent='Afbeelding opgeslagen; cloudsynchronisatie volgt.';}).catch(()=>$('manualPhotoStatus').textContent='Afbeelding opslaan mislukt. Probeer opnieuw.');}};
 $('manualFavorite').onclick=()=>{
   // Hergebruik dezelfde validatie en omzetting naar waarden per 100 gram als 'Gebruik deze voedingswaarden'.
   $('manualChoose').click();
@@ -1985,16 +1985,17 @@ function openProductPhotoDatabase() {
 }
 
 async function productPhotoRecord(product, image) {
- // Dagboekregels bewaren de productnaam. Gebruik dezelfde sleutel als de dagboekzoekfunctie.
  const key = smartNormalize(product.name);
  const db = await openProductPhotoDatabase();
  return new Promise((resolve, reject) => {
-  const transaction = db.transaction('photos', image === undefined ? 'readonly' : 'readwrite');
+  const write = image !== undefined;
+  const transaction = db.transaction(write ? ['photos','photoChanges'] : ['photos'], write ? 'readwrite' : 'readonly');
   const photos = transaction.objectStore('photos');
-  const request = image === undefined ? photos.get(key)
-   : image === null ? photos.delete(key) : photos.put(image, key);
-  transaction.oncomplete = () => resolve(request.result);
+  const request = !write ? photos.get(key) : image === null ? photos.delete(key) : photos.put(image, key);
+  if(write)transaction.objectStore('photoChanges').put({image,updated:Date.now()},key);
+  transaction.oncomplete = () => {resolve(request.result);if(write)void syncProductPhotos();};
   transaction.onabort = () => reject(transaction.error);
+  transaction.onerror = () => reject(transaction.error);
  });
 }
 
@@ -2069,7 +2070,6 @@ async function changeOwnProductPhoto(product, file) {
  try {
   const image = file ? await resizeProductPhoto(file) : null;
   await productPhotoRecord(product, image);
-  await queueSharedProductPhoto(smartNormalize(product.name), image);
   message = file ? 'Foto lokaal opgeslagen; cloudsynchronisatie volgt.' : 'Foto verwijderd; cloudsynchronisatie volgt.';
  } catch {
   message = file ? 'Foto opslaan lukt niet. Probeer een andere afbeelding.' : 'Foto verwijderen lukt niet.';
@@ -2115,13 +2115,14 @@ function withDiaryPhoto(p, candidates) {
 function searchPhoto(p){
  const img=document.createElement('img');img.alt='Geen productfoto beschikbaar';img.loading='lazy';img.style.cssText='width:64px;height:64px;object-fit:contain;flex-shrink:0;border-radius:6px;background:#eef5f1;font-size:9px';
  const placeholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#eef5f1"/><path d="M16 20h32v30H16z M23 14h18v6" fill="none" stroke="#77958a" stroke-width="2"/><text x="32" y="38" text-anchor="middle" font-size="8" fill="#45685d">Geen foto</text></svg>');
- img.src=placeholder;const show=url=>{if(typeof url!=='string'||! /^(https?:\/\/|data:image\/jpeg;base64,)/i.test(url))return;img.onerror=()=>{img.onerror=null;img.src=placeholder;img.onclick=null;img.removeAttribute('tabindex');img.removeAttribute('role');img.alt='Geen productfoto beschikbaar'};img.src=url;img.alt='Productfoto van '+p.name;img.className='productZoom';img.tabIndex=0;img.setAttribute('role','button');img.onclick=e=>{e.stopPropagation();openProductPhoto(url,p.name)};img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click()}}};
+ img.dataset.sharedPhotoKey=smartNormalize(p.name);img.src=placeholder;const show=url=>{if(typeof url!=='string'||! /^(https?:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(url))return;img.onerror=()=>{img.onerror=null;img.src=placeholder;img.onclick=null;img.removeAttribute('tabindex');img.removeAttribute('role');img.alt='Geen productfoto beschikbaar'};img.src=url;img.alt='Productfoto van '+p.name;img.className='productZoom';img.tabIndex=0;img.setAttribute('role','button');img.onclick=e=>{e.stopPropagation();openProductPhoto(url,p.name)};img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click()}}};
  const showOnlinePhoto = () => {
  const direct=productImageUrl(p);
  if(direct){show(direct);return}
  const code=productBarcode(p);if(/^\d{8,14}$/.test(code)&&navigator.onLine){if(!searchPhotoCache.has(code)){const job=photoQueue.then(async()=>{try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=image_front_small_url,image_front_url,image_url',{signal:AbortSignal.timeout(6000)});if(!r.ok)return '';const d=await r.json();return d.product?.image_front_small_url||d.product?.image_front_url||d.product?.image_url||''}catch{return ''}});searchPhotoCache.set(code,job);photoQueue=job.then(()=>new Promise(r=>setTimeout(r,650)))}searchPhotoCache.get(code).then(show)}
  };
- productPhotoRecord(p).then(image => image ? show(image) : showOnlinePhoto(), showOnlinePhoto);
+ img.refreshSharedPhoto=()=>{img.src=placeholder;img.onclick=null;img.removeAttribute('tabindex');img.removeAttribute('role');img.alt='Geen productfoto beschikbaar';productPhotoRecord(p).then(image => image ? show(image) : showOnlinePhoto(), showOnlinePhoto);};
+ img.refreshSharedPhoto();
  return img;
 }
 let smartSearchSequence=0;
@@ -5148,23 +5149,47 @@ enrichButton.onclick=async()=>{enrichButton.disabled=true;let done=0,changed=0,f
 const old=showPage;showPage=function(p){page.hidden=true;b.classList.remove('active');return old(p)};b.onclick=()=>{showPage('foodBlood');page.hidden=false;b.classList.add('active');render()};for(const id of ['fbPeriod','fbFrom','fbTo'])el(id).onchange=render;el('fbRefresh').onclick=render;
 })();</script><script>(function(){function init(){const host=document.querySelector('#calculator .nutritionEdit');if(!host)return;for(const id of Object.values(extraInputIds)){document.getElementById(id)?.addEventListener('change',()=>{if(selected)repairHistoryNutrition(selected);});}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();</script><script id="sharedProductPhotos20261211">
 const photoSyncPrefix='julia-product-photo-v1:';
-let photoSyncBusy=false,photoSyncCursor=0,photoSyncToken='',photoRemote=new Map();
+let photoSyncBusy=false,photoSyncAgain=false,photoSyncCursor=0,photoSyncToken='',photoRemote=new Map();
 function photoStoreRequest(store,mode,fn){return openProductPhotoDatabase().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(store,mode),r=fn(tx.objectStore(store));tx.oncomplete=()=>resolve(r.result);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)}))}
-async function queueSharedProductPhoto(key,image){await photoStoreRequest('photoChanges','readwrite',s=>s.put({image,updated:Date.now()},key));void syncProductPhotos()}
-async function copySharedProductPhoto(oldProduct,newProduct){try{const image=await productPhotoRecord(oldProduct);if(image&&!await productPhotoRecord(newProduct)){await productPhotoRecord(newProduct,image);await queueSharedProductPhoto(smartNormalize(newProduct.name),image);if(selected===newProduct)renderOwnProductPhoto()}}catch(e){console.warn('Foto kopiëren',e)}}
-async function photoEntries(store){const keys=await photoStoreRequest(store,'readonly',s=>s.getAllKeys());const values=await photoStoreRequest(store,'readonly',s=>s.getAll());return keys.map((k,i)=>[k,values[i]])}
-async function syncProductPhotos(){if(photoSyncBusy||!syncReady||!syncToken||!navigator.onLine)return;photoSyncBusy=true;try{
- if(photoSyncToken!==syncToken){photoSyncToken=syncToken;photoSyncCursor=0;photoRemote=new Map()}
- const req=async(method,body)=>{const r=await fetch('/api/shared'+(method==='GET'?'?after='+encodeURIComponent(photoSyncCursor):''),{method,headers:{Authorization:'Bearer '+syncToken,'Content-Type':'application/json'},cache:'no-store',...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||'Fotosynchronisatie mislukt');return d};
- for(let page=0;page<100;page++){const d=await req('GET');for(const op of d.ops||[]){if(!op.key?.startsWith(photoSyncPrefix))continue;const k=op.key.slice(photoSyncPrefix.length),v=op.value;if(v&&Number.isFinite(v.updated)&&(!photoRemote.has(k)||v.updated>=photoRemote.get(k).updated))photoRemote.set(k,v)}photoSyncCursor=d.cursor??photoSyncCursor;if(!d.hasMore)break;if(page===99)throw Error('Meer fotowijzigingen beschikbaar')}
- const changes=new Map(await photoEntries('photoChanges'));const local=new Map(await photoEntries('photos'));let changed=false;
- for(const [k,image] of local){if(!changes.has(k)&&!photoRemote.has(k)){const v={image,updated:Date.now()};await photoStoreRequest('photoChanges','readwrite',s=>s.put(v,k));changes.set(k,v)}}
- for(const [k,v] of photoRemote){const pending=changes.get(k);if(pending&&pending.updated>v.updated)continue;const current=await photoStoreRequest('photoChanges','readonly',s=>s.get(k));if(current&&current.updated>v.updated)continue;if(v.image!==null&&!/^data:image\/jpeg;base64,/i.test(v.image||''))continue;if((local.get(k)||null)!==v.image){await photoStoreRequest('photos','readwrite',s=>v.image===null?s.delete(k):s.put(v.image,k));changed=true}if(pending&&current?.updated===pending.updated)await photoStoreRequest('photoChanges','readwrite',s=>s.delete(k));changes.delete(k)}
- for(const [k,v] of changes){await req('POST',{ops:[{opId:crypto.randomUUID(),key:photoSyncPrefix+k,value:v}]});photoRemote.set(k,v);const current=await photoStoreRequest('photoChanges','readonly',s=>s.get(k));if(current?.updated===v.updated)await photoStoreRequest('photoChanges','readwrite',s=>s.delete(k))}
- if(changed){renderOwnProductPhoto();if(document.activeElement===$('query'))showSuggestions()}
- if($('ownProductPhotoStatus').textContent.includes('cloudsynchronisatie volgt'))$('ownProductPhotoStatus').textContent='Foto gesynchroniseerd.';
- }catch(e){console.warn('Productfoto synchronisatie:',e);if(selected)$('ownProductPhotoStatus').textContent='Foto lokaal beschikbaar; cloudsynchronisatie nog niet gelukt.'}finally{photoSyncBusy=false}}
-setInterval(()=>{if(!document.hidden)void syncProductPhotos()},30000);window.addEventListener('focus',()=>void syncProductPhotos());window.addEventListener('online',()=>void syncProductPhotos());setTimeout(()=>void syncProductPhotos(),5000);
+async function copySharedProductPhoto(oldProduct,newProduct){try{const image=await productPhotoRecord(oldProduct);if(image&&!await productPhotoRecord(newProduct)){await productPhotoRecord(newProduct,image);if(selected===newProduct)renderOwnProductPhoto()}}catch(e){console.warn('Foto kopiëren',e)}}
+async function photoEntries(store){const db=await openProductPhotoDatabase();return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readonly'),s=tx.objectStore(store),keys=s.getAllKeys(),values=s.getAll();tx.oncomplete=()=>resolve(keys.result.map((k,i)=>[k,values.result[i]]));tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)})}
+const validSharedPhoto=v=>v&&Number.isFinite(v.updated)&&(v.image===null||/^data:image\/(jpeg|png|webp);base64,/i.test(v.image||''));
+async function applyRemotePhoto(k,v){const db=await openProductPhotoDatabase();return new Promise((resolve,reject)=>{const tx=db.transaction(['photos','photoChanges'],'readwrite'),photos=tx.objectStore('photos'),changes=tx.objectStore('photoChanges');let changed=false;const pending=changes.get(k);pending.onsuccess=()=>{if(pending.result&&pending.result.updated>=v.updated)return;const old=photos.get(k);old.onsuccess=()=>{if((old.result??null)!==v.image){changed=true;if(v.image===null)photos.delete(k);else photos.put(v.image,k)}if(pending.result)changes.delete(k)}};tx.oncomplete=()=>resolve(changed);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)})}
+function refreshSharedPhotos(){for(const img of document.querySelectorAll('img[data-shared-photo-key]'))img.refreshSharedPhoto?.();if(selected)void renderOwnProductPhoto()}
+async function syncProductPhotos(){
+ if(photoSyncBusy){photoSyncAgain=true;return}
+ if(!syncReady||!syncToken||!navigator.onLine)return;
+ photoSyncBusy=true;const token=syncToken;let changed=false,failures=0;
+ try{
+ if(photoSyncToken!==token){photoSyncToken=token;photoSyncCursor=0;photoRemote=new Map()}
+ const req=async(method,body)=>{if(token!==syncToken)throw Error('Koppeling gewijzigd');const r=await fetch('/api/shared'+(method==='GET'?'?after='+encodeURIComponent(photoSyncCursor):''),{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||'Fotosynchronisatie mislukt');return d};
+ // Walk the complete shared history before importing old local photos.
+ for(let page=0;page<1000;page++){const d=await req('GET');for(const op of d.ops||[]){if(!op.key?.startsWith(photoSyncPrefix))continue;const k=op.key.slice(photoSyncPrefix.length),v=op.value;if(validSharedPhoto(v)&&(!photoRemote.has(k)||v.updated>=photoRemote.get(k).updated))photoRemote.set(k,v)}const next=d.cursor??photoSyncCursor;if(d.hasMore&&next===photoSyncCursor)throw Error('Fotopagina niet bijgewerkt');photoSyncCursor=next;if(!d.hasMore)break;if(page===999)throw Error('Meer fotowijzigingen beschikbaar')}
+ if(token!==syncToken)throw Error('Koppeling gewijzigd');
+ for(const [k,v] of photoRemote)if(await applyRemotePhoto(k,v))changed=true;
+ // Migrate every pre-existing locally stored photo, even if it is never opened again.
+ const local=await photoEntries('photos');
+ for(const [k,image] of local){if(photoRemote.has(k)||!validSharedPhoto({image,updated:0}))continue;const db=await openProductPhotoDatabase();await new Promise((resolve,reject)=>{const tx=db.transaction(['photoChanges','photos'],'readwrite'),changes=tx.objectStore('photoChanges'),photos=tx.objectStore('photos');const r=changes.get(k);r.onsuccess=()=>{if(r.result)return;const current=photos.get(k);current.onsuccess=()=>{if(current.result===image)changes.put({image,updated:Date.now()},k)}};tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)})}
+ for(const [k,v] of await photoEntries('photoChanges')){
+  if(!validSharedPhoto(v))continue;
+  try{const current=await photoStoreRequest('photoChanges','readonly',s=>s.get(k));if(current?.updated!==v.updated||current.image!==v.image)continue;
+   await req('POST',{ops:[{opId:crypto.randomUUID(),key:photoSyncPrefix+k,value:v}]});photoRemote.set(k,v);
+   const db=await openProductPhotoDatabase();await new Promise((resolve,reject)=>{const tx=db.transaction('photoChanges','readwrite'),s=tx.objectStore('photoChanges'),r=s.get(k);r.onsuccess=()=>{if(r.result?.updated===v.updated&&r.result.image===v.image)s.delete(k)};tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)});
+  }catch(e){failures++;console.warn('Foto wacht op synchronisatie:',k,e.message)}
+ }
+ const remaining=(await photoEntries('photoChanges')).length;
+ if(selected&&(remaining||failures))$('ownProductPhotoStatus').textContent='Foto’s wachten op cloudsynchronisatie ('+remaining+').';
+ else if(selected&&/cloudsynchronisatie|Foto\u2019s wachten/.test($('ownProductPhotoStatus').textContent))$('ownProductPhotoStatus').textContent='Foto’s gesynchroniseerd.';
+ }catch(e){console.warn('Productfoto synchronisatie:',e);if(selected)$('ownProductPhotoStatus').textContent='Foto lokaal beschikbaar; cloudsynchronisatie nog niet gelukt.'}
+ finally{if(changed)refreshSharedPhotos();photoSyncBusy=false;if(photoSyncAgain){photoSyncAgain=false;setTimeout(()=>void syncProductPhotos(),500)}}
+}
+setInterval(()=>{if(!document.hidden)void syncProductPhotos()},15000);
+window.addEventListener('focus',()=>void syncProductPhotos());
+window.addEventListener('online',()=>void syncProductPhotos());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void syncProductPhotos()});
+setTimeout(()=>void syncProductPhotos(),1000);
+const previousRefreshDiary=window.juliaRefreshDiary;
+window.juliaRefreshDiary=async()=>{await previousRefreshDiary?.();await syncProductPhotos()};
 </script>
 </body></html>
 
