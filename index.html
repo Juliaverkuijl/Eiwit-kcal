@@ -1,4 +1,4 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eiwit & Kcal</title><meta name="theme-color" content="#090b0d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Julia"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Eiwit & Kcal</title><meta name="theme-color" content="#090b0d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Julia"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>
 :root{font-family:system-ui,Arial,sans-serif;color:#173235;background:#f1f6f5}*{box-sizing:border-box}body{margin:0}.wrap{max-width:850px;margin:30px auto;padding:0 16px}h1{font-size:36px}h2{margin-top:0}.card{background:white;padding:24px;border-radius:22px;margin:18px 0;box-shadow:0 4px 18px #183c3810}label{display:block;margin:12px 0 6px}input,select{padding:13px;border:1px solid #cbd8d6;border-radius:12px;font:inherit;max-width:100%;width:100%}button{border:0;border-radius:12px;background:#087e72;color:white;padding:13px 17px;font:inherit;cursor:pointer}button:disabled{opacity:.5}.search{display:flex;gap:8px}.suggestWrap{position:relative;flex:1;min-width:0}.suggestions{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:10;background:#fff;border:1px solid #cbd8d6;border-radius:12px;box-shadow:0 12px 28px #17323522;max-height:300px;overflow:auto}.suggestions[hidden]{display:none}.suggestion{display:block;width:100%;background:#fff;color:#173235;text-align:left;border-radius:0;padding:12px 14px;border-bottom:1px solid #eef2f1}.suggestion:hover,.suggestion:focus{background:#e9f5f1}.suggestion small{display:block;color:#5b7073;font-size:12px;margin-top:2px}.search input{flex:1;min-width:0}.result{display:flex;gap:13px;align-items:center;border-bottom:1px solid #edf0f0;padding:12px 0}.result img{width:94px;height:94px;object-fit:contain;border:1px solid #edf0f0;border-radius:10px}.result .details{flex:1;min-width:0}.small{font-size:14px;color:#5b7073}.portion{font-weight:650;color:#087e72;margin-top:5px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric{background:#e9f5f1;border-radius:14px;padding:14px}.metric strong{font-size:25px;display:block}.bar{background:#e6eeec;height:18px;border-radius:10px;overflow:hidden}.fill{height:100%;background:#087e72;width:0%}.warning{color:#b43323}.entry{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #eee}.entry button{padding:6px 10px;background:#a23d36}.flex{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.flex>div{flex:1;min-width:125px}@media(max-width:520px){.card{padding:17px}.result img{width:72px;height:72px}.result button{padding:10px}h1{font-size:29px}}
 
 /* Compacte mobiele interface */
@@ -301,7 +301,7 @@ body{background:#f3f6f5;padding-bottom:76px}.top h1{font-size:25px}.nav{position
 @media(max-width:520px){.resultStoreBadge{font-size:11px;padding:4px 7px}}
 </style><style>
 .dayLockRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px;padding:11px;border:1px solid #dce8e1;border-radius:12px;background:#f6faf8}.dayLockRow strong{font-size:13px}.dayLockRow .small{margin:3px 0 0}.lockSwitch{width:88px;height:38px;border-radius:25px;background:#dbe7e1;border:1px solid #bfd1c7;padding:4px;display:flex;align-items:center;justify-content:flex-start;transition:background .2s;flex-shrink:0}.lockSwitch .lockKnob{width:28px;height:28px;border-radius:50%;background:white;box-shadow:0 1px 5px #0002;display:grid;place-items:center;transition:transform .2s}.lockSwitch.locked{background:#16765d}.lockSwitch.locked .lockKnob{transform:translateX(49px)}.lockSwitch:focus-visible{outline:3px solid #88cbb8}.histLock{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 2px}.histLock button{font-size:12px}.histLock .small{margin:0}
-<style>
+</style><style>
 /* Compact dagoverzicht: maaltijden en dagvergrendeling zo veel mogelijk in één scherm */
 @media(max-width:600px){
  body{padding-bottom:66px}
@@ -6507,4 +6507,22 @@ let pending=false;const schedule=()=>{if(pending)return;pending=true;requestAnim
 #productPage #calculator .selectedProductRow #selectedProductClear{position:absolute!important;top:3px;right:5px;width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;display:grid!important;place-items:center;background:transparent!important;color:#42645b!important;border:0!important;border-radius:50%!important;font:600 24px/1 system-ui!important;z-index:2}
 #productPage #calculator .selectedProductRow #selectedProductClear[hidden]{display:none!important}
 #productPage #calculator .selectedProductRow #selectedProductClear:focus-visible{outline:2px solid #087e72;outline-offset:1px}
+</style>
+
+<style id="mobileLayoutFinal20261219">
+@media(max-width:600px){
+html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+main.wrap{width:100%!important;max-width:100%!important;min-width:0!important;padding-left:max(10px,env(safe-area-inset-left))!important;padding-right:max(10px,env(safe-area-inset-right))!important;padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+nav.nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;transform:none!important;padding:5px 5px max(6px,env(safe-area-inset-bottom))!important}
+nav.nav .navinner{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:2px!important;width:100%!important;min-width:0!important;overflow:visible!important}
+nav.nav .navinner button{min-width:0!important;width:100%!important;max-width:100%!important;white-space:normal!important;overflow-wrap:normal!important;font-size:clamp(8px,2.4vw,11px)!important;line-height:1.2!important;padding:6px 1px!important;min-height:44px!important}
+nav.nav .navinner button[hidden]{display:none!important}
+.page,.card,#customDashboard,.cdGrid,.cdTile{min-width:0!important;max-width:100%!important}
+#customDashboard .cdTile{padding:10px!important;overflow-wrap:anywhere}
+#customDashboard .cdOptions label{min-width:0;overflow-wrap:anywhere}
+#dashboardPage .dashboard-meal-label{white-space:normal!important;overflow-wrap:anywhere}
+#dashboardPage .dashboard-meal-product{min-width:0!important;overflow-wrap:anywhere;white-space:normal!important}
+#dashboardPage .dashboard-meal-entry{min-width:0!important}
+input,select,textarea{max-width:100%;min-width:0}
+}
 </style>
