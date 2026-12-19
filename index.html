@@ -3007,7 +3007,12 @@ function diff(a,b){const ops=[];const ad=normalize(a?.diary),bd=normalize(b?.dia
 function applyOp(s,op){if(op.type==='settings'){s.settings=op.value;return}if(!validDate(op.date))return;const d=s.diary[op.date]||(s.diary[op.date]={entries:[],closed:false});if(op.type==='closed'){d.closed=!!op.value;return}if(op.type==='delete'){d.entries=d.entries.filter(x=>x.id!==op.id);if(op.date<'2026-11-11'&&d.entries.length===0)delete s.diary[op.date];return}if(op.type==='upsert'&&op.value&&op.id){const idx=d.entries.findIndex(x=>x.id===op.id);if(idx<0)d.entries.push({...op.value,id:op.id});else d.entries[idx]={...op.value,id:op.id}}}
 function applyState(s){syncSuppress=true;try{diary=normalize(s.diary);if(s.settings){if(s.settings.familySearch){familySearch=familySearchMerge(familySearch,s.settings.familySearch);try{localStorage.setItem(familySearchKey,JSON.stringify(familySearch))}catch{}}$('limit').value=proteinLimitForDate(currentDate);$('kcalGoal').value=s.settings.kcalGoal??$('kcalGoal').value}localStorage.setItem(diaryKey,JSON.stringify(diary));localStorage.setItem(key,JSON.stringify({limit:$('limit').value,kcalGoal:$('kcalGoal').value}));loadDay(window.eiwitBrowsingDate?currentDate:localDate());totals();window.eiwitRefreshDashboardDate?.();if(!$('historyPage').hidden)renderHistory();if(!$('energyPage').hidden)renderEnergyFood();if(document.activeElement===$('query'))showSuggestions()}finally{syncSuppress=false}}
 let energyRefreshPending=false;function scheduleSync(){if(!$('energyPage').hidden&&!energyRefreshPending){energyRefreshPending=true;requestAnimationFrame(()=>{energyRefreshPending=false;if(!$('energyPage').hidden)renderEnergyFood()})}if(!window.__juliaSyncBooted||syncSuppress||(!syncReady&&!syncToken))return;const now=state();if(!snapshot){snapshot=clone(now);localStorage.setItem(snapshotKey,JSON.stringify(snapshot));return}const ops=diff(snapshot,now);if(ops.length){ops.forEach(op=>familyOwn.add(op.opId));rememberFamilyOps();pending.push(...ops);storeQueue();snapshot=clone(now);localStorage.setItem(snapshotKey,JSON.stringify(snapshot))}if(syncReady){clearTimeout(syncTimer);syncTimer=setTimeout(syncCycle,350)}}
-async function requestDiary(method,body,after){const r=await fetch('/api/diary'+(method==='GET'?'?after='+encodeURIComponent(after||0):''),{method,headers:{'Authorization':'Bearer '+syncToken,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}) ,cache:'no-store'});const data=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(data.error||'Verbinding mislukt');e.status=r.status;throw e}return data}
+async function requestDiary(method,body,after){
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);
+ try{const r=await fetch('/api/diary'+(method==='GET'?'?after='+encodeURIComponent(after||0):''),{method,headers:{'Authorization':'Bearer '+syncToken,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',signal:controller.signal});
+ const data=await r.json().catch(()=>null);if(!r.ok||!data){const e=new Error(data?.error||('Serverantwoord ongeldig (HTTP '+r.status+')'));e.status=r.status;throw e}return data;
+ }finally{clearTimeout(timer)}
+}
 async function fetchDiaryChanges(initial){
  let cursor=initial?0:diaryCursor, base=initial?null:clone(diaryServerState);
  for(let page=0;page<100;page++){
@@ -3066,8 +3071,17 @@ $('syncDisconnect').onclick=async()=>{if(!confirm('Alleen deze telefoon ontkoppe
 // Keep one permanent per-entry ID, including while offline, before any edit can sync.
 for(const day of Object.values(diary))if(Array.isArray(day?.entries))day.entries.forEach((e,i)=>{if(!e.id)e.id='legacy-'+Object.keys(diary).find(k=>diary[k]===day)+'-'+i});
 window.__juliaSyncBooted=true;
-if(syncToken)initialSync().catch(e=>syncStatus('Verbinding controleren: '+e.message));
-setInterval(()=>{if(syncReady&&!document.hidden)syncCycle()},45000);window.addEventListener('focus',()=>{if(syncReady)syncCycle()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncReady)syncCycle()});
+let reconnectBusy=false;
+async function reconnectDiary(){
+ if(!syncToken||reconnectBusy||syncBusy||!navigator.onLine)return;
+ if(syncReady){await syncCycle();return;}
+ reconnectBusy=true;
+ try{await initialSync()}catch(e){syncStatus(e.status===401?'Koppeling niet geldig. Eenmalig opnieuw koppelen.':'Verbinding tijdelijk niet beschikbaar: '+e.message)}finally{reconnectBusy=false;}
+}
+const retryButton=document.createElement('button');retryButton.type='button';retryButton.textContent='Verbinding opnieuw proberen';retryButton.style.cssText='width:100%;margin:6px 0';retryButton.onclick=()=>{if(!syncToken){document.getElementById('syncDetails')?.setAttribute('open','');syncStatus('Voer de gezinscode in om te koppelen.');return;}reconnectDiary();};$('syncPanel').appendChild(retryButton);
+if(syncToken)reconnectDiary();
+setInterval(()=>{if(!document.hidden)reconnectDiary()},30000);window.addEventListener('focus',reconnectDiary);window.addEventListener('online',reconnectDiary);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reconnectDiary()});
+
 
 const connectionMini=$('connectionMini');if(connectionMini){const updateMini=()=>{const t=$('syncHeadline')?.textContent||$('syncStatus')?.textContent||'';connectionMini.textContent=t.includes('NIET GEKOPPELD')?'☁ Niet gekoppeld':t.includes('OFFLINE')?'☁ Offline':t.includes('GESYNCHRONISEERD')||t.includes('Gekoppeld')?'☁ Gekoppeld':'☁ '+(t.trim().slice(0,24)||'Controleren…')};new MutationObserver(updateMini).observe($('syncPanel'),{subtree:true,childList:true,characterData:true});updateMini();}
 // Analyse en groei: apart van het bestaande dagboek en zijn synchronisatie.
